@@ -18,7 +18,15 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 
+### PNAS
+
+- [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
+
 ## By topic
+
+### Continual learning
+
+- [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 
 ### Credit
 
@@ -35,6 +43,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Neural networks
 
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
+- [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 
 ### Uncertainty
@@ -46,6 +55,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### 2017
 
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
+- [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 
 ### 2016
@@ -58,6 +68,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Held up
 
+- [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), 5 of 6 main claims tested: 5 hold
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), 2 of 3 main claims tested: 2 hold
 
 ### Mostly held up
