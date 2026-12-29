@@ -59,8 +59,8 @@ uv run catalog.py
 
 A new paper needs a `paper.toml` in its folder, which says where and when it was published, its
 topics and what came out, and a line in `.github/workflows/papers.yml` so that the checks run
-it. Use a topic another paper has where one fits. The table above, [CATALOG.md](CATALOG.md) and
-the web page in `docs/` are all written from those files.
+it. Use a topic another paper has where one fits. The table above and [CATALOG.md](CATALOG.md)
+are written from those files.
 
 Its notebook ends with a table of the paper's main claims, which says how the paper held up.
 Write that list down before the first result, from the paper's abstract, contributions,
