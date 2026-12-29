@@ -716,6 +716,80 @@ claims
 | Without the links, the same network does far worse | Citeseer 24.9, Cora 25.9, Pubmed 7.5 points | holds |
 | The networks have 4,732, 5,429 and 44,338 links | Citeseer 4,552, Cora 5,278, Pubmed 44,324 once repeats and papers citing themselves are left out | in part |
 
+## The main claims, tested
+
+These are the claims the paper itself puts first: in its abstract, its list of contributions,
+its conclusion, or its main table. The knowledge graph, NELL, is not in the same place as the
+others, so it is not tested.
+
+Each is tested on the paper's own setup where it can be, and then beyond it. The catalog's word
+for how the paper held up comes from the first of the two, as [SCORING.md](../SCORING.md) says.
+A claim nobody tested does not count.
+
+## The main claims, tested
+
+<sub>**kind** python</sub>
+
+```python
+# @name The main claims, tested
+def word(marks):
+    """One mark for each thing a check looked at, as one word."""
+    marks = [bool(m) for m in marks]
+    return "holds" if all(marks) else "in part" if any(marks) else "does not hold"
+
+
+UNTESTED = ("", "not tested")
+mlp = leads[leads["model"] == "Multi-layer perceptron"].set_index("dataset")["ahead_by"]
+rivals = leads[leads["model"] != "Multi-layer perceptron"]
+# Clear when the lead is larger than its own give or take, over every other model.
+clear = (rivals["ahead_by"] > rivals["give_or_take"]).groupby(rivals["dataset"]).all()
+MAIN = [
+    (
+        "It beats related methods by a significant margin on citation networks",
+        "abstract; table 2",
+        (
+            each(scores["here"] - scores["best_before"]) + " points ahead",
+            word(scores["here"] - scores["best_before"] > 1),
+        ),
+        UNTESTED,
+    ),
+    ("It does so on a knowledge graph too", "abstract; table 2", UNTESTED, UNTESTED),
+    (
+        "It learns from the links and the words together",
+        "abstract; table 3",
+        (each(links_help) + " points better than without links", word(links_help > 5)),
+        ("on random splits, " + each(mlp) + " points", word(mlp > 5)),
+    ),
+    (
+        "Its rule for passing words along links does best of the seven",
+        "section 1; table 3",
+        (each(lead) + " points ahead of the next", word(lead > 0.5)),
+        (f"on random splits, clearly best on {clear.sum()} of {len(clear)} networks", word(clear)),
+    ),
+    (
+        "Its time grows in line with the links, and it trains fast",
+        "abstract; figure 2",
+        UNTESTED,
+        UNTESTED,
+    ),
+]
+main_claims = pd.DataFrame(
+    [(claim, where, *own, *beyond) for claim, where, own, beyond in MAIN],
+    columns=["main claim", "where", "on its own setup", "there", "beyond it", "beyond"],
+)
+main_claims
+```
+
+**Output**
+
+| main claim | where | on its own setup | there | beyond it | beyond |
+| --- | --- | --- | --- | --- | --- |
+| It beats related methods by a significant margin on citation networks | abstract; table 2 | Citeseer 1.6, Cora 5.9, Pubmed 1.7 points ahead | holds |  | not tested |
+| It does so on a knowledge graph too | abstract; table 2 |  | not tested |  | not tested |
+| It learns from the links and the words together | abstract; table 3 | Citeseer 24.9, Cora 25.9, Pubmed 7.5 points better than without links | holds | on random splits, Citeseer 22.0, Cora 27.9, Pubmed 8.6 points | holds |
+| Its rule for passing words along links does best of the seven | section 1; table 3 | Citeseer 0.1, Cora -0.1, Pubmed 1.0 points ahead of the next | in part | on random splits, clearly best on 1 of 3 networks | in part |
+| Its time grows in line with the links, and it trains fast | abstract; figure 2 |  | not tested |  | not tested |
+
 ## Use it
 
 - **Your own graph.** `train` takes a sparse matrix of what each node holds, the matrices
