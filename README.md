@@ -4,11 +4,18 @@ Older papers from top conferences, rebuilt as notebooks that run. Each one start
 data, writes the paper's method out in short Python, and checks the paper's own numbers. Then
 it asks something the paper does not.
 
-| Paper | What came out |
-|---|---|
-| [Equality of Opportunity in Supervised Learning](equal_opportunity/) <br> Hardt, Price and Srebro, NeurIPS 2016 | The four profit figures come within 0.7 of a point, and all eight statements checked hold. Infer race from the neighborhood instead, and the price of fairness changes. <br> [Results](equal_opportunity/RESULTS.md) |
-| [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/) <br> Kipf and Welling, ICLR 2017 | The scores come within half a point on the paper's split. On Cora, 90 of 100 random splits give a lower one, and the best of the seven models is clear only on Pubmed. <br> [Results](graph_convolution/RESULTS.md) |
-| [On Calibration of Modern Neural Networks](network_calibration/) <br> Guo, Pleiss, Sun and Weinberger, ICML 2017 | The simple fix still works, and 50 labelled images do most of it. Of four networks from 2021 on, three are not sure enough, where the paper's were too sure. <br> [Results](network_calibration/RESULTS.md) |
+<!-- papers: written by catalog.py -->
+
+| Paper | What came out | First download, and time on four cores |
+|---|---|---|
+| [On Calibration of Modern Neural Networks](network_calibration/) <br> Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017 | The simple fix still works, and 50 labelled images do most of it. Of four networks from 2021 on, three are not sure enough, where the paper's were too sure. <br> 9 statements checked: 3 hold, 6 hold in part. [Results](network_calibration/RESULTS.md) | 39 MB, about two minutes |
+| [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/) <br> Thomas Kipf and Max Welling, ICLR 2017 | The scores come within half a point on the paper's split. On Cora, 90 of 100 random splits give a lower one, and the best of the seven models is clear only on Pubmed. <br> 6 statements checked: 4 hold, 2 hold in part. [Results](graph_convolution/RESULTS.md) | 10 MB, about four minutes |
+| [Equality of Opportunity in Supervised Learning](equal_opportunity/) <br> Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016 | The four profit figures come within 0.7 of a point. Infer race from the neighborhood instead, and the price of fairness changes. <br> 8 statements checked: 8 hold. [Results](equal_opportunity/RESULTS.md) | 2.5 MB, under a minute |
+
+<!-- end of papers -->
+
+Browse them by [conference or journal](CATALOG.md#by-conference-or-journal),
+[topic](CATALOG.md#by-topic) or [year](CATALOG.md#by-year).
 
 `RESULTS.md` is the whole notebook as it ran, code, tables and figures, so nothing needs
 installing to read one. Every notebook has a table of what the paper says, what came out
@@ -30,12 +37,6 @@ That runs a notebook in the terminal, with the package versions its `uv.lock` na
 one in the browser before the release, run
 [Strata from source](https://github.com/bearing-research/strata/blob/main/docs/getting-started/installation.md#from-source).
 
-| | First download | Time on four cores |
-|---|---|---|
-| `equal_opportunity` | 2.5 MB | under a minute |
-| `graph_convolution` | 10 MB | about four minutes |
-| `network_calibration` | 39 MB | about two minutes |
-
 ## Use one
 
 Each notebook ends with how to put your own data or model into it, and each paper's `cells/`
@@ -47,11 +48,17 @@ Something here that is wrong, or unfair to a paper? Please
 
 ## Add or change one
 
-After a change to a notebook, record its results again:
+After a change to a notebook, record its results again, then write the catalog:
 
 ```bash
 uv run record.py equal_opportunity
+uv run catalog.py
 ```
+
+A new paper needs a `paper.toml` in its folder, which says where and when it was published, its
+topics and what came out, and a line in `.github/workflows/papers.yml` so that the checks run
+it. Use a topic another paper has where one fits. The table above, [CATALOG.md](CATALOG.md) and
+the web page in `docs/` are all written from those files.
 
 A paper belongs here when its data is public and fetched by address, when it runs on a laptop
 in minutes, and when it checks the paper's own numbers. What was already known about a paper
