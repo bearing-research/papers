@@ -10,6 +10,8 @@ mlp = leads[leads["model"] == "Multi-layer perceptron"].set_index("dataset")["ah
 rivals = leads[leads["model"] != "Multi-layer perceptron"]
 # Clear when the lead is larger than its own give or take, over every other model.
 clear = (rivals["ahead_by"] > rivals["give_or_take"]).groupby(rivals["dataset"]).all()
+# What the words add to the links, by split, beside what the links add to the words.
+words_add = words_help.set_index(["split", "dataset"])["words_add"]
 MAIN = [
     (
         "It beats related methods by a significant margin on citation networks",
@@ -24,8 +26,14 @@ MAIN = [
     (
         "It learns from the links and the words together",
         "abstract; table 3",
-        (each(links_help) + " points better than without links", word(links_help > 5)),
-        ("on random splits, " + each(mlp) + " points", word(mlp > 5)),
+        (
+            f"the links add {each(links_help)} points; the words {each(words_add["the paper's"])}",
+            word([*(links_help > 5), *(words_add["the paper's"] > 5)]),
+        ),
+        (
+            f"on random splits, the links add {each(mlp)}; the words {each(words_add['random'])}",
+            word([*(mlp > 5), *(words_add["random"] > 5)]),
+        ),
     ),
     (
         "Its rule for passing words along links does best of the seven",

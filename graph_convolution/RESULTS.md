@@ -313,6 +313,20 @@ over the last ten epochs. The paper says it in other words, "if the validation l
 decrease for 10 consecutive epochs". On Citeseer the rule now and then stops a run after a
 dozen epochs, before it has learned anything. *Runs that gave up* counts them.
 
+## A split at random
+
+<sub>**kind** python</sub>
+
+```python
+# @name A split at random
+def random_split(label, seed):
+    """As many papers as the paper's split has, drawn at random: 20 a class, 500, and 1,000."""
+    order = np.random.default_rng([seed, 1]).permutation(np.flatnonzero(label >= 0))
+    learn = np.concatenate([order[label[order] == c][:20] for c in range(label.max() + 1)])
+    others = order[~np.isin(order, learn)]
+    return learn, others[:500], others[500:1500]
+```
+
 ## Train the seven models
 
 <sub>**kind** python</sub>
@@ -335,14 +349,6 @@ MODELS = [
     "1st-order term only",
     "Multi-layer perceptron",
 ]
-
-
-def random_split(label, seed):
-    """As many papers as the paper's split has, drawn at random: 20 a class, 500, and 1,000."""
-    order = np.random.default_rng([seed, 1]).permutation(np.flatnonzero(label >= 0))
-    learn = np.concatenate([order[label[order] == c][:20] for c in range(label.max() + 1)])
-    others = order[~np.isin(order, learn)]
-    return learn, others[:500], others[500:1500]
 
 
 def one_run(job):
@@ -382,7 +388,7 @@ runs
 | Renormalization trick | Citeseer | the paper's | 0 | 71.5 | 192 |
 | 1st-order term only | Citeseer | the paper's | 0 | 68.5 | 200 |
 | Multi-layer perceptron | Citeseer | the paper's | 0 | 35.3 | 25 |
-| Chebyshev filter, K=3 | Cora | the paper's | 0 | 77.6 | 61 |
+| Chebyshev filter, K=3 | Cora | the paper's | 0 | 79.2 | 80 |
 | Chebyshev filter, K=2 | Cora | the paper's | 0 | 80.8 | 151 |
 | 1st-order model | Cora | the paper's | 0 | 79.2 | 170 |
 | Single parameter | Cora | the paper's | 0 | 78.8 | 131 |
@@ -521,7 +527,7 @@ table_3
 
 | model | Citeseer_paper | Citeseer_here | Cora_paper | Cora_here | Pubmed_paper | Pubmed_here |
 | --- | --- | --- | --- | --- | --- | --- |
-| Chebyshev filter, K=3 | 69.8 | 69.7 | 79.5 | 79.2 | 74.4 | 74.1 |
+| Chebyshev filter, K=3 | 69.8 | 69.7 | 79.5 | 79.3 | 74.4 | 74.1 |
 | Chebyshev filter, K=2 | 69.6 | 69.5 | 81.2 | 81.8 | 73.8 | 74.6 |
 | 1st-order model | 68.3 | 70.6 | 80 | 80 | 77.5 | 78 |
 | Single parameter | 69.3 | 69.4 | 79.2 | 79.2 | 77.4 | 77.4 |
@@ -586,6 +592,59 @@ leads
 | Pubmed | Chebyshev filter, K=3 | 3.9 | 1.3 | 10 |
 | Pubmed | Multi-layer perceptron | 8.6 | 1.3 | 10 |
 | Pubmed | Single parameter | 1.5 | 1.1 | 9 |
+
+## Does it use the words too?
+
+<sub>**kind** python</sub>
+
+```python
+# @name Does it use the words too?
+# @timeout 900
+# The same model, told only which paper is which and nothing of its words.
+jobs = [
+    (name, split, papers, seed)
+    for name, g in graphs.items()
+    for seed in range(RUNS)
+    for split, papers in {
+        "the paper's": (g["train"], g["validation"], g["test"]),
+        "random": random_split(g["label"], seed),
+    }.items()
+]
+itself = {
+    d: sp.identity(len(g["label"]), dtype=np.float32, format="csr") for d, g in graphs.items()
+}
+passing = {d: propagation(g["links"], GCN) for d, g in graphs.items()}
+with ThreadPoolExecutor(os.cpu_count()) as pool:
+    running = [
+        pool.submit(train, itself[d], passing[d], graphs[d]["label"], papers, seed)
+        for d, _, papers, seed in jobs
+    ]
+blind = pd.DataFrame(
+    [(d, split, done.result()[0]) for (d, split, *_), done in zip(jobs, running, strict=True)],
+    columns=["dataset", "split", "links_only"],
+)
+both = runs[(runs["model"] == GCN) & (runs["seed"] < RUNS)]
+words_help = pd.DataFrame(
+    {
+        "links_only": blind.groupby(["split", "dataset"])["links_only"].mean(),
+        "links_and_words": both.groupby(["split", "dataset"])["accuracy"].mean(),
+    }
+)
+words_help["words_add"] = words_help["links_and_words"] - words_help["links_only"]
+words_help = words_help.round(1).reset_index()
+words_help
+```
+
+**Output**
+
+| split | dataset | links_only | links_and_words | words_add |
+| --- | --- | --- | --- | --- |
+| random | Citeseer | 43.2 | 68.9 | 25.8 |
+| random | Cora | 65.7 | 79.4 | 13.7 |
+| random | Pubmed | 56.1 | 76.7 | 20.6 |
+| the paper's | Citeseer | 45.4 | 70.7 | 25.3 |
+| the paper's | Cora | 66.3 | 81.6 | 15.4 |
+| the paper's | Pubmed | 56 | 78.9 | 23 |
 
 ## The paper's split, and any other
 
@@ -743,6 +802,8 @@ mlp = leads[leads["model"] == "Multi-layer perceptron"].set_index("dataset")["ah
 rivals = leads[leads["model"] != "Multi-layer perceptron"]
 # Clear when the lead is larger than its own give or take, over every other model.
 clear = (rivals["ahead_by"] > rivals["give_or_take"]).groupby(rivals["dataset"]).all()
+# What the words add to the links, by split, beside what the links add to the words.
+words_add = words_help.set_index(["split", "dataset"])["words_add"]
 MAIN = [
     (
         "It beats related methods by a significant margin on citation networks",
@@ -757,8 +818,14 @@ MAIN = [
     (
         "It learns from the links and the words together",
         "abstract; table 3",
-        (each(links_help) + " points better than without links", word(links_help > 5)),
-        ("on random splits, " + each(mlp) + " points", word(mlp > 5)),
+        (
+            f"the links add {each(links_help)} points; the words {each(words_add["the paper's"])}",
+            word([*(links_help > 5), *(words_add["the paper's"] > 5)]),
+        ),
+        (
+            f"on random splits, the links add {each(mlp)}; the words {each(words_add['random'])}",
+            word([*(mlp > 5), *(words_add["random"] > 5)]),
+        ),
     ),
     (
         "Its rule for passing words along links does best of the seven",
@@ -786,7 +853,7 @@ main_claims
 | --- | --- | --- | --- | --- | --- |
 | It beats related methods by a significant margin on citation networks | abstract; table 2 | Citeseer 1.6, Cora 5.9, Pubmed 1.7 points ahead | holds |  | not tested |
 | It does so on a knowledge graph too | abstract; table 2 |  | not tested |  | not tested |
-| It learns from the links and the words together | abstract; table 3 | Citeseer 24.9, Cora 25.9, Pubmed 7.5 points better than without links | holds | on random splits, Citeseer 22.0, Cora 27.9, Pubmed 8.6 points | holds |
+| It learns from the links and the words together | abstract; table 3 | the links add Citeseer 24.9, Cora 25.9, Pubmed 7.5 points; the words Citeseer 25.3, Cora 15.4, Pubmed 23.0 | holds | on random splits, the links add Citeseer 22.0, Cora 27.9, Pubmed 8.6; the words Citeseer 25.8, Cora 13.7, Pubmed 20.6 | holds |
 | Its rule for passing words along links does best of the seven | section 1; table 3 | Citeseer 0.1, Cora -0.1, Pubmed 1.0 points ahead of the next | in part | on random splits, clearly best on 1 of 3 networks | in part |
 | Its time grows in line with the links, and it trains fast | abstract; figure 2 |  | not tested |  | not tested |
 
