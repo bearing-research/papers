@@ -2,10 +2,12 @@
 def after(method, tasks, pictures="digits"):
     """% right over the tasks so far, at the better of the learning rates tried."""
     column = "1 task" if tasks == 1 else f"{tasks} tasks"
-    return growth.sort_index().loc[(pictures, method)].sort_values("10 tasks")[column].iloc[-1]
+    return (
+        growth.sort_index().loc[(pictures, method)].sort_values(growth.columns[-1])[column].iloc[-1]
+    )
 
 
-COUNTS = [2, 4, 6, 8, 10]
+COUNTS = [n for n in (2, 4, 6, 8, 10) if n <= MANY]
 ten_table = pd.DataFrame(
     {
         "tasks": COUNTS,

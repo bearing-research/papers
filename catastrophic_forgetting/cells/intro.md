@@ -22,9 +22,8 @@ instead of springs? The paper's other half, ten Atari games, is not tested here.
   those in does as well: 95%.
 - On pictures of clothes, shuffled the same way, EWC loses 19 points between the second task
   and the tenth, and ends at 67%. The stored pictures end at 81%.
-- With digits learned two at a time it fails. It ends at 20 to 23% right, however stiff the
-  springs, and with no springs at all the network gets 20%. A hundred stored pictures of each
-  task give 86%.
+- With digits learned two at a time it fails. At the best of five strengths it ends at 32%
+  right, where no springs at all give 20% and a hundred stored pictures of each task give 85%.
 
 Two of these are known. That EWC fails when the tasks ask for different answers was shown by
 [van de Ven and Tolias (2019)](https://arxiv.org/abs/1904.07734), and that a small store of old

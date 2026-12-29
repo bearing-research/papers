@@ -14,11 +14,12 @@ def draw_three(three):
             wanted = (three["method"] == method) & (three["strength"] == STRENGTH[method])
             line = three[wanted & (three["task"] == number)]
             ax.plot(line["epoch"], line["right"], color=color, label=method)
-        for end in (4, 8):
+        for end in (PASSES, 2 * PASSES):
             ax.axvline(end, color="0.7", lw=1, ls="--")
-        ax.set_xlim(0, 12)
+        ax.set_xlim(0, 3 * PASSES)
         ax.set_ylim(75, 100)
-        ax.set_xticks([2, 6, 10], ["learning A", "learning B", "learning C"])
+        middles = [PASSES * (n + 0.5) for n in range(3)]
+        ax.set_xticks(middles, ["learning A", "learning B", "learning C"])
         ax.set_title(f"Task {name}: test pictures right, %")
     axes[0].legend(loc="lower left")
     fig.tight_layout()

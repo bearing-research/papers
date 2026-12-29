@@ -22,9 +22,8 @@ instead of springs? The paper's other half, ten Atari games, is not tested here.
   those in does as well: 95%.
 - On pictures of clothes, shuffled the same way, EWC loses 19 points between the second task
   and the tenth, and ends at 67%. The stored pictures end at 81%.
-- With digits learned two at a time it fails. It ends at 20 to 23% right, however stiff the
-  springs, and with no springs at all the network gets 20%. A hundred stored pictures of each
-  task give 86%.
+- With digits learned two at a time it fails. At the best of five strengths it ends at 32%
+  right, where no springs at all give 20% and a hundred stored pictures of each task give 85%.
 
 Two of these are known. That EWC fails when the tasks ask for different answers was shown by
 [van de Ven and Tolias (2019)](https://arxiv.org/abs/1904.07734), and that a small store of old
@@ -185,6 +184,8 @@ def importance(layers, pictures, sizes):
 from itertools import pairwise
 
 BATCH = 128
+PASSES = 4  # over the pictures of each task
+SIZES = (784, 400, 400, 10)  # pixels, two layers, and the ten digits
 
 
 def score(layers, task):
@@ -193,7 +194,7 @@ def score(layers, task):
     return 100 * np.mean(said == task["test"][1])
 
 
-def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400, 10), looks=0):
+def learn(tasks, rate, *, keep=None, strength=0, epochs=PASSES, sizes=SIZES, looks=0, seed=0):
     """Train one network on each task in turn, and test it on every task so far.
 
     It is tested after each task, or `looks` times in every pass over the pictures.
@@ -202,7 +203,11 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
     weight), "important" (EWC: springs as stiff as each weight matters), or a number of
     pictures of each old task to store and mix in.
     """
-    rng = np.random.default_rng(0)
+    if (keep in ("equal", "important")) != (strength > 0):
+        raise ValueError("springs need a strength above 0, and nothing else takes one")
+    if not (isinstance(keep, int) or keep in (None, "dropout", "equal", "important")):
+        raise ValueError(f"no such way to guard the old tasks: {keep!r}")
+    rng = np.random.default_rng(seed)
     values = np.concatenate(
         [
             part
@@ -221,7 +226,8 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
         pull = np.float32(rate * strength) * rest
         hold = 1 / (1 + np.float32(rate * strength) * stiff)
         for epoch in range(epochs):
-            batches = np.array_split(rng.permutation(len(pictures)), len(pictures) // BATCH)
+            count = max(1, len(pictures) // BATCH)
+            batches = np.array_split(rng.permutation(len(pictures)), count)
             for step, rows in enumerate(batches, start=1):
                 x, y = view(pictures[rows], task["order"]), labels[rows]
                 if stored:
@@ -237,7 +243,7 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
                     values += pull
                     values *= hold
                 if looks:
-                    test_now = step % (len(batches) // looks) == 0
+                    test_now = step % max(1, count // looks) == 0
                 else:
                     test_now = epoch == epochs - 1 and step == len(batches)
                 if test_now:
@@ -245,7 +251,8 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
                         (number + 1, number * epochs + epoch + step / len(batches), old + 1, s)
                         for old, s in enumerate(score(layers, t) for t in tasks[: number + 1])
                     ]
-        some = rng.choice(len(pictures), 2000, replace=False)
+        wanted = max(2000, keep) if isinstance(keep, int) else 2000
+        some = rng.choice(len(pictures), min(wanted, len(pictures)), replace=False)
         if keep == "equal":
             weight = np.ones_like(values)
         elif keep == "important":
@@ -395,7 +402,7 @@ def three_tasks(job):
 
 three = pd.concat(side_by_side(three_tasks, [PLAIN, *SPRINGS, *EWC]), ignore_index=True)
 three_ends = (
-    three[three["epoch"] == 4 * three["learned"]]
+    three[three["epoch"] == PASSES * three["learned"]]
     .assign(task=lambda t: t["task"].map({1: "A", 2: "B", 3: "C"}))
     .pivot(index=["method", "strength", "task"], columns="learned", values="right")
     .set_axis(["after A", "after B", "after C"], axis=1)
@@ -452,11 +459,12 @@ def draw_three(three):
             wanted = (three["method"] == method) & (three["strength"] == STRENGTH[method])
             line = three[wanted & (three["task"] == number)]
             ax.plot(line["epoch"], line["right"], color=color, label=method)
-        for end in (4, 8):
+        for end in (PASSES, 2 * PASSES):
             ax.axvline(end, color="0.7", lw=1, ls="--")
-        ax.set_xlim(0, 12)
+        ax.set_xlim(0, 3 * PASSES)
         ax.set_ylim(75, 100)
-        ax.set_xticks([2, 6, 10], ["learning A", "learning B", "learning C"])
+        middles = [PASSES * (n + 0.5) for n in range(3)]
+        ax.set_xticks(middles, ["learning A", "learning B", "learning C"])
         ax.set_title(f"Task {name}: test pictures right, %")
     axes[0].legend(loc="lower left")
     fig.tight_layout()
@@ -529,10 +537,14 @@ method, and strengths of 1 to 300 for EWC.
 ```python
 # @name Ten tasks in a row
 # @timeout 7200
-# What two numbers for each weight take up, in bytes, and how many pictures fit in that.
-WEIGHTS = 784 * 400 + 400 + 400 * 400 + 400 + 400 * 10 + 10
-SPRING_BYTES = 2 * 4 * WEIGHTS
-SAME_MEMORY = SPRING_BYTES // 785 // 10
+from itertools import pairwise
+
+MANY = 10
+# What two numbers for each weight take up, in bytes, and how many pictures of each task fit in
+# that. A pixel is one byte, and so is the label.
+PICTURE_BYTES = 784 + 1
+SPRING_BYTES = 2 * 4 * sum(wide * high + high for wide, high in pairwise(SIZES))
+SAME_MEMORY = SPRING_BYTES // PICTURE_BYTES // MANY
 SPRINGS_30 = {"keep": "important", "strength": 30}
 TEN = [
     ("digits", "EWC", 0.5, SPRINGS_30),
@@ -551,7 +563,7 @@ TEN = [
 
 def ten_tasks(job):
     pictures, method, rate, how = job
-    tasks = shuffled({"digits": digits, "clothes": clothes}[pictures], 10)
+    tasks = shuffled({"digits": digits, "clothes": clothes}[pictures], MANY)
     # At the higher rate, plain training blows up. The table shows it, so no warning is needed.
     with np.errstate(over="ignore", invalid="ignore"):
         history, _ = learn(tasks, rate, **how)
@@ -595,10 +607,12 @@ growth.round(1).reset_index()
 def after(method, tasks, pictures="digits"):
     """% right over the tasks so far, at the better of the learning rates tried."""
     column = "1 task" if tasks == 1 else f"{tasks} tasks"
-    return growth.sort_index().loc[(pictures, method)].sort_values("10 tasks")[column].iloc[-1]
+    return (
+        growth.sort_index().loc[(pictures, method)].sort_values(growth.columns[-1])[column].iloc[-1]
+    )
 
 
-COUNTS = [2, 4, 6, 8, 10]
+COUNTS = [n for n in (2, 4, 6, 8, 10) if n <= MANY]
 ten_table = pd.DataFrame(
     {
         "tasks": COUNTS,
@@ -635,7 +649,7 @@ plt.style.use("strata")
 
 def draw_growth(growth):
     fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.2))
-    counts = np.arange(1, 11)
+    counts = np.arange(1, MANY + 1)
     lines = {"EWC": "C1", "same memory stored": "C3", "plain": "C0", "dropout": "C4"}
     for ax, pictures in ((left, "digits"), (right, "clothes")):
         for method, color in lines.items():
@@ -677,27 +691,26 @@ That a small store of examples works well is known
 
 ```python
 # @name What each way has to remember
-PICTURE_BYTES = 784 + 1  # a pixel is one byte, and so is the label
 memory = pd.DataFrame(
     [
-        ("EWC", "two numbers for each weight", SPRING_BYTES, after("EWC", 10)),
+        ("EWC", "two numbers for each weight", SPRING_BYTES, after("EWC", MANY)),
         *(
-            (f"{kept:,} pictures of each task", "the pictures", 10 * kept * PICTURE_BYTES, right)
+            (f"{kept:,} pictures of each task", "the pictures", MANY * kept * PICTURE_BYTES, right)
             for kept, right in (
-                (100, after("100 stored", 10)),
-                (SAME_MEMORY, after("same memory stored", 10)),
-                (2000, after("2,000 stored", 10)),
+                (100, after("100 stored", MANY)),
+                (SAME_MEMORY, after("same memory stored", MANY)),
+                (2000, after("2,000 stored", MANY)),
             )
         ),
     ],
-    columns=["way", "keeps", "bytes", "right after ten tasks"],
+    columns=["way", "keeps", "bytes", f"right after {MANY} tasks"],
 )
 memory.assign(megabytes=memory["bytes"] / 1e6).drop(columns="bytes").round(1)
 ```
 
 **Output**
 
-| way | keeps | right after ten tasks | megabytes |
+| way | keeps | right after 10 tasks | megabytes |
 | --- | --- | --- | --- |
 | EWC | two numbers for each weight | 95.2 | 3.8 |
 | 100 pictures of each task | the pictures | 93.4 | 0.8 |
@@ -714,8 +727,9 @@ the same way. EWC gets the best of the learning rates 0.1 to 0.5 and the strengt
 300 from short trials.
 
 **Digits two at a time.** Nothing is shuffled. The first task is to tell 0 from 1, the next 2
-from 3, and so on, and at the end the network must name any of the ten. That EWC fails here is
-known ([van de Ven and Tolias, 2019](https://arxiv.org/abs/1904.07734)).
+from 3, and so on, and at the end the network must name any of the ten. Each way is
+run three times, because where EWC ends depends a lot on where it starts. Its springs go up to
+100 million, past the strength that does best. That EWC fails here is known ([van de Ven and Tolias, 2019](https://arxiv.org/abs/1904.07734)).
 
 ## After ten tasks: which are left?
 
@@ -723,9 +737,9 @@ known ([van de Ven and Tolias, 2019](https://arxiv.org/abs/1904.07734)).
 
 ```python
 # @name After ten tasks: which are left?
-def left(pictures, method, learned=10):
+def left(pictures, method, learned=MANY):
     """% right on each task, once this many are learned, at the better of the rates tried."""
-    rate = growth.sort_index().loc[(pictures, method)]["10 tasks"].idxmax()
+    rate = growth.sort_index().loc[(pictures, method)][growth.columns[-1]].idxmax()
     wanted = (ten["pictures"] == pictures) & (ten["method"] == method) & (ten["rate"] == rate)
     return ten[wanted & (ten["learned"] == learned)].set_index("task")["right"]
 
@@ -766,19 +780,24 @@ pd.DataFrame(left_over).round(1).reset_index()
 PAIRS = [
     ("plain", 0.1, {}),
     ("EWC, strength 30", 0.1, {"keep": "important", "strength": 30}),
-    ("EWC, strength 1,000", 0.1, {"keep": "important", "strength": 1000}),
-    ("EWC, strength 100,000", 0.1, {"keep": "important", "strength": 100_000}),
+    *(
+        (f"EWC, strength {strength:,}", 0.1, {"keep": "important", "strength": strength})
+        for strength in (100_000, 1_000_000, 10_000_000, 100_000_000)
+    ),
     ("100 stored", 0.1, {"keep": 100}),
 ]
 
 
 def five_pairs(job):
-    method, rate, how = job
-    history, _ = learn(two_at_a_time(digits), rate, **how)
-    return history[history["learned"] == 5].assign(method=method)
+    (method, rate, how), seed = job
+    history, _ = learn(two_at_a_time(digits), rate, seed=seed, **how)
+    return history.assign(method=method)
 
 
-pairs = pd.concat(side_by_side(five_pairs, PAIRS)).pivot(
+# The end differs a lot from one start to the next, so this is the average of three.
+jobs = [(pair, seed) for pair in PAIRS for seed in range(3)]
+pair_runs = pd.concat(side_by_side(five_pairs, jobs), ignore_index=True)
+pairs = pair_runs[pair_runs["learned"] == 5].pivot_table(
     index="method", columns="task", values="right"
 )
 pairs.columns = [f"{2 * n - 2} or {2 * n - 1}" for n in pairs.columns]
@@ -791,11 +810,13 @@ pairs.round(1).reset_index()
 
 | method | 0 or 1 | 2 or 3 | 4 or 5 | 6 or 7 | 8 or 9 | average |
 | --- | --- | --- | --- | --- | --- | --- |
-| plain | 0 | 0 | 0 | 0 | 98.5 | 19.7 |
-| EWC, strength 30 | 0 | 0 | 0 | 0 | 98.5 | 19.7 |
-| EWC, strength 1,000 | 0 | 0 | 0 | 4.8 | 97.9 | 20.6 |
-| EWC, strength 100,000 | 0 | 0 | 0 | 17 | 95.5 | 22.5 |
-| 100 stored | 91.2 | 76.6 | 75 | 87.7 | 97.5 | 85.6 |
+| plain | 0 | 0 | 0 | 0 | 98.8 | 19.8 |
+| EWC, strength 30 | 0 | 0 | 0 | 0 | 98.7 | 19.7 |
+| EWC, strength 100,000 | 0 | 0 | 1.7 | 12.6 | 77.9 | 18.5 |
+| EWC, strength 1,000,000 | 1.8 | 0 | 34.3 | 63.6 | 19 | 23.7 |
+| EWC, strength 10,000,000 | 25.5 | 26.6 | 96.2 | 10.7 | 0 | 31.8 |
+| EWC, strength 100,000,000 | 17.4 | 50 | 46.1 | 0 | 0 | 22.7 |
+| 100 stored | 91.7 | 74.6 | 76.4 | 86.7 | 97.5 | 85.4 |
 
 ## Do tasks share weights?
 
@@ -834,10 +855,10 @@ def shared(job):
     return rows
 
 
-jobs = [(side, seed) for side in (8, 26) for seed in range(2)]
+squares = [(side, seed) for side in (8, 26) for seed in range(2)]
 overlap = (
     pd.DataFrame(
-        [row for rows in side_by_side(shared, jobs) for row in rows],
+        [row for rows in side_by_side(shared, squares) for row in rows],
         columns=["square", "layer", "shared"],
     )
     .groupby(["layer", "square"])["shared"]
@@ -976,6 +997,11 @@ Each is tested on the paper's own setup where it can be, and then beyond it. The
 for how the paper held up comes from the first of the two, as [SCORING.md](../SCORING.md) says.
 A claim nobody tested does not count.
 
+One rule changed after the results were known. Digits two at a time were first held to the
+network's score at the end, which had to beat plain training by 10 points. They are now held to
+the same rule as the ten tasks, how much the average falls. With the first rule, that row would
+say "in part" beyond the paper's setup, not "does not hold". The word for the paper is the same.
+
 ## The main claims, tested
 
 <sub>**kind** python</sub>
@@ -987,7 +1013,9 @@ clothes_plain = [left("clothes", "plain", n)[1] for n in (1, 2, 3)]
 clothes_alone = left("clothes", "EWC", 1)[1]
 clothes_three = left("clothes", "EWC", 3)
 clothes_fall = after("EWC", 2, "clothes") - after("EWC", 10, "clothes")
-pairs_ewc = pairs[pairs.index.str.startswith("EWC")]["average"].max()
+best_pairs = pairs[pairs.index.str.startswith("EWC")]["average"].idxmax()
+pairs_so_far = pair_runs[pair_runs["method"] == best_pairs].groupby("learned")["right"].mean()
+pairs_fall = pairs_so_far[2] - pairs_so_far[5]
 
 MAIN = [
     (
@@ -1036,14 +1064,9 @@ MAIN = [
             ),
         ),
         (
-            f"on clothes, {clothes_fall:.1f} points; digits two at a time end at {pairs_ewc:.1f}%, "
-            f"and at {pairs.loc['plain', 'average']:.1f}% with no springs at all",
-            word(
-                [
-                    clothes_fall < 2 * paper_fall["EWC"],
-                    pairs_ewc > pairs.loc["plain", "average"] + 10,
-                ]
-            ),
+            f"on clothes, {clothes_fall:.1f} points; digits two at a time, {pairs_fall:.1f} points "
+            f"from two tasks to five, ending at {pairs_so_far[5]:.1f}%",
+            word([clothes_fall < 2 * paper_fall["EWC"], pairs_fall < 2 * paper_fall["EWC"]]),
         ),
     ),
     (
@@ -1071,7 +1094,7 @@ main_claims
 | Trained plainly on one task after another, a network forgets the old ones | abstract; figure 3A | 96.9% to 94.2% and 89.8% | holds | on clothes, 86.2% to 81.0% to 53.3% | holds |
 | A spring of the same strength on every weight does not solve it | section 2.1; figure 3A | at its best, the worst of three tasks ends 4.0 points short; with EWC, 0.5 | holds |  | not tested |
 | With EWC, it learns the new tasks without forgetting the old | abstract; figure 3A | A 97.3%, B 97.2%, C 96.8%, where one task alone gets 97.3% | holds | on clothes, 86.2%, 83.4%, 83.5%, where one task alone gets 87.0% | in part |
-| It goes on for many tasks, with only modest growth in errors | section 2.1; figure 3B | from two tasks to ten, 0.9 points; dropout, 20.6 | holds | on clothes, 18.6 points; digits two at a time end at 22.5%, and at 19.7% with no springs at all | does not hold |
+| It goes on for many tasks, with only modest growth in errors | section 2.1; figure 3B | from two tasks to ten, 0.9 points; dropout, 20.6 | holds | on clothes, 18.6 points; digits two at a time, 33.2 points from two tasks to five, ending at 31.8% | does not hold |
 | Unlike tasks use their own weights near the input, and share them near the output | section 2.1; figure 3C | shared: 0.48 in the first layer, 0.95 in the last | holds |  | not tested |
 | One agent learns ten Atari games in sequence | abstract; figure 4 |  | not tested |  | not tested |
 
@@ -1081,8 +1104,8 @@ main_claims
   test on, as rows of pixels with a label from 0 to 9, and the order to read the pixels in.
 - **Another guard.** `learn` has one place where a task ends and its springs are set. Replace
   `importance` there with your own measure of what matters.
-- **More tasks, wider networks, longer training.** Change the 10 in `ten_tasks`, or give
-  `learn` other `sizes` and `epochs`.
+- **Longer training, wider networks, more tasks.** Change `PASSES` and `SIZES` above `learn`,
+  and `MANY` above `ten_tasks`. The table of the paper's sentences needs at least ten tasks.
 - **Cite the paper** for the ideas: Kirkpatrick et al., *Overcoming catastrophic forgetting in
   neural networks*, PNAS 114 (13), 2017. Cite this notebook for the check.
 

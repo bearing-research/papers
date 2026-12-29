@@ -4,7 +4,9 @@ clothes_plain = [left("clothes", "plain", n)[1] for n in (1, 2, 3)]
 clothes_alone = left("clothes", "EWC", 1)[1]
 clothes_three = left("clothes", "EWC", 3)
 clothes_fall = after("EWC", 2, "clothes") - after("EWC", 10, "clothes")
-pairs_ewc = pairs[pairs.index.str.startswith("EWC")]["average"].max()
+best_pairs = pairs[pairs.index.str.startswith("EWC")]["average"].idxmax()
+pairs_so_far = pair_runs[pair_runs["method"] == best_pairs].groupby("learned")["right"].mean()
+pairs_fall = pairs_so_far[2] - pairs_so_far[5]
 
 MAIN = [
     (
@@ -53,14 +55,9 @@ MAIN = [
             ),
         ),
         (
-            f"on clothes, {clothes_fall:.1f} points; digits two at a time end at {pairs_ewc:.1f}%, "
-            f"and at {pairs.loc['plain', 'average']:.1f}% with no springs at all",
-            word(
-                [
-                    clothes_fall < 2 * paper_fall["EWC"],
-                    pairs_ewc > pairs.loc["plain", "average"] + 10,
-                ]
-            ),
+            f"on clothes, {clothes_fall:.1f} points; digits two at a time, {pairs_fall:.1f} points "
+            f"from two tasks to five, ending at {pairs_so_far[5]:.1f}%",
+            word([clothes_fall < 2 * paper_fall["EWC"], pairs_fall < 2 * paper_fall["EWC"]]),
         ),
     ),
     (

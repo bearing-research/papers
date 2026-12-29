@@ -6,7 +6,7 @@ plt.style.use("strata")
 
 def draw_growth(growth):
     fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.2))
-    counts = np.arange(1, 11)
+    counts = np.arange(1, MANY + 1)
     lines = {"EWC": "C1", "same memory stored": "C3", "plain": "C0", "dropout": "C4"}
     for ax, pictures in ((left, "digits"), (right, "clothes")):
         for method, color in lines.items():

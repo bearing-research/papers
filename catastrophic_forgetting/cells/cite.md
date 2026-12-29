@@ -4,8 +4,8 @@
   test on, as rows of pixels with a label from 0 to 9, and the order to read the pixels in.
 - **Another guard.** `learn` has one place where a task ends and its springs are set. Replace
   `importance` there with your own measure of what matters.
-- **More tasks, wider networks, longer training.** Change the 10 in `ten_tasks`, or give
-  `learn` other `sizes` and `epochs`.
+- **Longer training, wider networks, more tasks.** Change `PASSES` and `SIZES` above `learn`,
+  and `MANY` above `ten_tasks`. The table of the paper's sentences needs at least ten tasks.
 - **Cite the paper** for the ideas: Kirkpatrick et al., *Overcoming catastrophic forgetting in
   neural networks*, PNAS 114 (13), 2017. Cite this notebook for the check.
 

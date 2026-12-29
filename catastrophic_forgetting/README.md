@@ -26,8 +26,8 @@ Test pictures right, averaged over the tasks learned so far:
 - **Old pictures do as well in the same memory.** EWC keeps two numbers for each weight, 3.8 MB
   in all. That is also the size of 487 pictures of each task. That a small store of examples
   does well is known ([Chaudhry et al., 2019](https://arxiv.org/abs/1902.10486)).
-- **It does not carry over to every test.** With digits learned two at a time it ends at 20 to
-  23% right, where no springs at all give 20% and 100 stored pictures of each task give 86%.
+- **It does not carry over to every test.** With digits learned two at a time it ends at 32%
+  right at best, where no springs at all give 20% and 100 stored pictures of each task give 85%.
   [Van de Ven and Tolias (2019)](https://arxiv.org/abs/1904.07734) showed this first.
 
 ## What it shows

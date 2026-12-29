@@ -1,7 +1,7 @@
 # @name After ten tasks: which are left?
-def left(pictures, method, learned=10):
+def left(pictures, method, learned=MANY):
     """% right on each task, once this many are learned, at the better of the rates tried."""
-    rate = growth.sort_index().loc[(pictures, method)]["10 tasks"].idxmax()
+    rate = growth.sort_index().loc[(pictures, method)][growth.columns[-1]].idxmax()
     wanted = (ten["pictures"] == pictures) & (ten["method"] == method) & (ten["rate"] == rate)
     return ten[wanted & (ten["learned"] == learned)].set_index("task")["right"]
 

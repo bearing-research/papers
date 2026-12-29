@@ -15,7 +15,7 @@ def three_tasks(job):
 
 three = pd.concat(side_by_side(three_tasks, [PLAIN, *SPRINGS, *EWC]), ignore_index=True)
 three_ends = (
-    three[three["epoch"] == 4 * three["learned"]]
+    three[three["epoch"] == PASSES * three["learned"]]
     .assign(task=lambda t: t["task"].map({1: "A", 2: "B", 3: "C"}))
     .pivot(index=["method", "strength", "task"], columns="learned", values="right")
     .set_axis(["after A", "after B", "after C"], axis=1)

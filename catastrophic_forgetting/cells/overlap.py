@@ -21,10 +21,10 @@ def shared(job):
     return rows
 
 
-jobs = [(side, seed) for side in (8, 26) for seed in range(2)]
+squares = [(side, seed) for side in (8, 26) for seed in range(2)]
 overlap = (
     pd.DataFrame(
-        [row for rows in side_by_side(shared, jobs) for row in rows],
+        [row for rows in side_by_side(shared, squares) for row in rows],
         columns=["square", "layer", "shared"],
     )
     .groupby(["layer", "square"])["shared"]

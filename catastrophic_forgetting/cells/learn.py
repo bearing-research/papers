@@ -2,6 +2,8 @@
 from itertools import pairwise
 
 BATCH = 128
+PASSES = 4  # over the pictures of each task
+SIZES = (784, 400, 400, 10)  # pixels, two layers, and the ten digits
 
 
 def score(layers, task):
@@ -10,7 +12,7 @@ def score(layers, task):
     return 100 * np.mean(said == task["test"][1])
 
 
-def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400, 10), looks=0):
+def learn(tasks, rate, *, keep=None, strength=0, epochs=PASSES, sizes=SIZES, looks=0, seed=0):
     """Train one network on each task in turn, and test it on every task so far.
 
     It is tested after each task, or `looks` times in every pass over the pictures.
@@ -19,7 +21,11 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
     weight), "important" (EWC: springs as stiff as each weight matters), or a number of
     pictures of each old task to store and mix in.
     """
-    rng = np.random.default_rng(0)
+    if (keep in ("equal", "important")) != (strength > 0):
+        raise ValueError("springs need a strength above 0, and nothing else takes one")
+    if not (isinstance(keep, int) or keep in (None, "dropout", "equal", "important")):
+        raise ValueError(f"no such way to guard the old tasks: {keep!r}")
+    rng = np.random.default_rng(seed)
     values = np.concatenate(
         [
             part
@@ -38,7 +44,8 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
         pull = np.float32(rate * strength) * rest
         hold = 1 / (1 + np.float32(rate * strength) * stiff)
         for epoch in range(epochs):
-            batches = np.array_split(rng.permutation(len(pictures)), len(pictures) // BATCH)
+            count = max(1, len(pictures) // BATCH)
+            batches = np.array_split(rng.permutation(len(pictures)), count)
             for step, rows in enumerate(batches, start=1):
                 x, y = view(pictures[rows], task["order"]), labels[rows]
                 if stored:
@@ -54,7 +61,7 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
                     values += pull
                     values *= hold
                 if looks:
-                    test_now = step % (len(batches) // looks) == 0
+                    test_now = step % max(1, count // looks) == 0
                 else:
                     test_now = epoch == epochs - 1 and step == len(batches)
                 if test_now:
@@ -62,7 +69,8 @@ def learn(tasks, rate, *, keep=None, strength=0, epochs=4, sizes=(784, 400, 400,
                         (number + 1, number * epochs + epoch + step / len(batches), old + 1, s)
                         for old, s in enumerate(score(layers, t) for t in tasks[: number + 1])
                     ]
-        some = rng.choice(len(pictures), 2000, replace=False)
+        wanted = max(2000, keep) if isinstance(keep, int) else 2000
+        some = rng.choice(len(pictures), min(wanted, len(pictures)), replace=False)
         if keep == "equal":
             weight = np.ones_like(values)
         elif keep == "important":
