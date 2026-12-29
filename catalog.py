@@ -27,6 +27,29 @@ VERDICTS = {
     "False": "does not hold",
 }
 STATEMENTS = re.compile(r"^\| the paper says \| here \|.*\n\| ---.*\n((?:\|.*\n)+)", re.MULTILINE)
+MAIN_CLAIMS = re.compile(r"^\| main claim \| where \|.*\n\| ---.*\n((?:\|.*\n)+)", re.MULTILINE)
+# The least and the most a test of a main claim can come to; SCORING.md explains the score.
+POINTS = {"holds": (1, 1), "in part": (0.5, 0.5), "does not hold": (0, 0), "not tested": (0, 1)}
+
+
+@dataclass(frozen=True)
+class Score:
+    value: int
+    lowest: int
+    highest: int
+
+    def __str__(self) -> str:
+        return f"{self.value} of 100 (could be {self.lowest} to {self.highest})"
+
+
+def score(rows: list[str]) -> Score | None:
+    """Out of 100, from a table of main claims, or None when too few of them were tested."""
+    own, beyond = ([row.split("|")[column].strip() for row in rows] for column in (4, 6))
+    if own.count("not tested") > len(own) / 2:
+        return None
+    points = [POINTS[mark] for mark in own + beyond]
+    lowest, highest = (100 * sum(ends) / len(points) for ends in zip(*points, strict=True))
+    return Score(round((lowest + highest) / 2), round(lowest), round(highest))
 
 
 @dataclass(frozen=True)
@@ -42,6 +65,7 @@ class Paper:
     download: str
     time: str
     tally: Counter[str]
+    score: Score | None
 
     @property
     def byline(self) -> str:
@@ -58,11 +82,14 @@ class Paper:
 
 def read(folder: Path) -> Paper:
     about = tomllib.loads((folder / "paper.toml").read_text(encoding="utf-8"))
-    table = STATEMENTS.search((folder / "RESULTS.md").read_text(encoding="utf-8"))
+    results = (folder / "RESULTS.md").read_text(encoding="utf-8")
+    table, main_claims = STATEMENTS.search(results), MAIN_CLAIMS.search(results)
     if table is None:
         sys.exit(f"{folder.name}/RESULTS.md has no table that starts: | the paper says | here |")
+    if main_claims is None:
+        sys.exit(f"{folder.name}/RESULTS.md has no table that starts: | main claim | where |")
     tally = Counter(VERDICTS[row.split("|")[-2].strip()] for row in table[1].splitlines())
-    return Paper(folder=folder.name, tally=tally, **about)
+    return Paper(folder=folder.name, tally=tally, score=score(main_claims[1].splitlines()), **about)
 
 
 def grouped(papers: list[Paper], keys: Callable[[Paper], list[str]]) -> dict[str, list[Paper]]:
@@ -73,7 +100,8 @@ def grouped(papers: list[Paper], keys: Callable[[Paper], list[str]]) -> dict[str
 def readme_table(papers: list[Paper]) -> str:
     rows = [
         f"| [{p.title}]({p.folder}/) <br> {p.byline}, {p.venue} {p.year} "
-        f"| {p.finding} <br> {p.checked}. [Results]({p.folder}/RESULTS.md) "
+        f"| {p.finding} <br> [Score](SCORING.md): {p.score or 'not enough tested yet'}. "
+        f"{p.checked}. [Results]({p.folder}/RESULTS.md) "
         f"| {p.download}, {p.time} |"
         for p in papers
     ]
@@ -85,8 +113,8 @@ def catalog_page(papers: list[Paper]) -> str:
     lines = [
         "# Catalog",
         "",
-        "The rebuilt papers by [conference or journal](#by-conference-or-journal), [topic](#by-topic)",
-        "and [year](#by-year). Written by `catalog.py`; change a paper's `paper.toml` instead.",
+        "The rebuilt papers by [conference or journal](#by-conference-or-journal), [topic](#by-topic),",
+        "[year](#by-year) and [score](#by-score). Written by `catalog.py`; change a paper's `paper.toml` instead.",
     ]
     for heading, groups in facets(papers):
         lines += ["", f"## By {heading.lower()}"]
@@ -94,6 +122,9 @@ def catalog_page(papers: list[Paper]) -> str:
             lines += ["", f"### {name}", ""]
             for p in members:
                 lines.append(f"- [{p.title}]({p.folder}/), {p.byline}, {p.venue} {p.year}")
+    lines += ["", "## By score", "", "How the main claims [held up when tested](SCORING.md).", ""]
+    for p in sorted(papers, key=lambda p: p.score.value if p.score else -1, reverse=True):
+        lines.append(f"- [{p.title}]({p.folder}/), {p.score or 'not enough tested yet'}")
     return "\n".join(lines) + "\n"
 
 

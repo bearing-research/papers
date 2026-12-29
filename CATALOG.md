@@ -1,7 +1,7 @@
 # Catalog
 
-The rebuilt papers by [conference or journal](#by-conference-or-journal), [topic](#by-topic)
-and [year](#by-year). Written by `catalog.py`; change a paper's `paper.toml` instead.
+The rebuilt papers by [conference or journal](#by-conference-or-journal), [topic](#by-topic),
+[year](#by-year) and [score](#by-score). Written by `catalog.py`; change a paper's `paper.toml` instead.
 
 ## By conference or journal
 
@@ -50,3 +50,11 @@ and [year](#by-year). Written by `catalog.py`; change a paper's `paper.toml` ins
 ### 2016
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
+
+## By score
+
+How the main claims [held up when tested](SCORING.md).
+
+- [Equality of Opportunity in Supervised Learning](equal_opportunity/), 75 of 100 (could be 58 to 92)
+- [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 65 of 100 (could be 40 to 90)
+- [On Calibration of Modern Neural Networks](network_calibration/), 55 of 100 (could be 35 to 75)

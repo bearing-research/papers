@@ -586,6 +586,76 @@ draw_costs(split_costs)
 
 ![cell output](results/2.png)
 
+## The main claims, scored
+
+These are the claims the paper itself puts first: in its abstract, its list of contributions,
+its conclusion, or its main table. Its theorems are proved, not measured, so they are not
+in the table.
+
+Each is checked twice where it can be: on the paper's own setup, and beyond it. The catalog's
+score comes from this table, and [SCORING.md](../SCORING.md) says how. A claim nobody tested
+here neither raises nor lowers it.
+
+## The main claims, scored
+
+<sub>**kind** python</sub>
+
+```python
+# @name The main claims, scored
+def word(marks):
+    """One mark for each thing a check looked at, as one word."""
+    marks = [bool(m) for m in marks]
+    return "holds" if all(marks) else "in part" if any(marks) else "does not hold"
+
+
+UNTESTED = ("", "not tested")
+others = split_costs.set_index("groups").drop("race")
+quarter = others["Equal opportunity"] < others["Demographic parity"] / 4
+odds_times = others["Equalized odds"] / others["Equal opportunity"]
+MAIN = [
+    (
+        "Equal opportunity keeps much more profit than demographic parity",
+        "section 1.1; under a quarter of the cost, section 7",
+        (
+            f"it costs {cost['Equal opportunity'] / cost['Demographic parity']:.0%} as much",
+            word([cost["Equal opportunity"] < cost["Demographic parity"] / 4]),
+        ),
+        (f"under a quarter for {quarter.sum()} of {len(others)} other groupings", word(quarter)),
+    ),
+    (
+        "Equal opportunity keeps more profit than equalized odds",
+        "section 2.1; over twice the cost, section 7",
+        (
+            f"equalized odds costs {cost['Equalized odds'] / cost['Equal opportunity']:.1f} times as much",
+            word([cost["Equalized odds"] > 2 * cost["Equal opportunity"]]),
+        ),
+        (
+            f"at least {odds_times.min():.1f} times as much for {len(others)} other groupings",
+            word(odds_times > 2),
+        ),
+    ),
+    (
+        "It moves the cost of poor prediction from the group to the lender, who can then improve it",
+        "abstract",
+        UNTESTED,
+        UNTESTED,
+    ),
+]
+main_claims = pd.DataFrame(
+    [(claim, where, *own, *beyond) for claim, where, own, beyond in MAIN],
+    columns=["main claim", "where", "on its own setup", "there", "beyond it", "beyond"],
+)
+main_claims
+```
+
+**Output**
+
+| main claim | where | on its own setup | there | beyond it | beyond |
+| --- | --- | --- | --- | --- | --- |
+| Equal opportunity keeps much more profit than demographic parity | section 1.1; under a quarter of the cost, section 7 | it costs 24% as much | holds | under a quarter for 1 of 5 other groupings | in part |
+| Equal opportunity keeps more profit than equalized odds | section 2.1; over twice the cost, section 7 | equalized odds costs 2.8 times as much | holds | at least 2.2 times as much for 5 other groupings | holds |
+| It moves the cost of poor prediction from the group to the lender, who can then improve it | abstract |  | not tested |  | not tested |
+
 ## Use it
 
 - **Your own scores.** `lend` takes three tables: the percent of each group at or below
