@@ -1,0 +1,4 @@
+.strata/
+.venv/
+work/
+__pycache__/
