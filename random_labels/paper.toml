@@ -1,0 +1,9 @@
+title = "Understanding Deep Learning Requires Rethinking Generalization"
+authors = ["Chiyuan Zhang", "Samy Bengio", "Moritz Hardt", "Benjamin Recht", "Oriol Vinyals"]
+venue = "ICLR"
+year = 2017
+link = "https://arxiv.org/abs/1611.03530"
+topics = ["Neural networks", "Generalization"]
+finding = "Plain networks do learn 50,000 random labels by heart, and with right labels regularization hardly matters. With 40% of the labels made random it does: the best strength halves a kernel's error on digits, from 10.7% to 5.4%."
+download = "155 MB"
+time = "about twenty minutes"
