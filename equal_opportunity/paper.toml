@@ -1,0 +1,9 @@
+title = "Equality of Opportunity in Supervised Learning"
+authors = ["Moritz Hardt", "Eric Price", "Nathan Srebro"]
+venue = "NeurIPS"
+year = 2016
+link = "https://arxiv.org/abs/1610.02413"
+topics = ["Fairness", "Credit"]
+finding = "The four profit figures come within 0.7 of a point. Infer race from the neighborhood instead, and the price of fairness changes."
+download = "2.5 MB"
+time = "under a minute"

@@ -1,0 +1,9 @@
+title = "Semi-Supervised Classification with Graph Convolutional Networks"
+authors = ["Thomas Kipf", "Max Welling"]
+venue = "ICLR"
+year = 2017
+link = "https://arxiv.org/abs/1609.02907"
+topics = ["Neural networks", "Graphs"]
+finding = "The scores come within half a point on the paper's split. On Cora, 90 of 100 random splits give a lower one, and the best of the seven models is clear only on Pubmed."
+download = "10 MB"
+time = "about four minutes"
