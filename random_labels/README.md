@@ -22,12 +22,14 @@ memory.
 | Kernel that fits every label, new digits wrong | 1.2% | 1.22% |
 | The same, new photos wrong | 46% | 43.2% |
 
-- **The networks memorize**, and random labels take them 2.8 times as long as right ones. The
+- **The networks memorize**, and random labels take the small one 2.2 times as long as right ones. The
   paper has 2 times.
-- **With right labels, regularization hardly matters.** It gains the kernel nothing on digits and
-  1.8 points on photos. Weight decay gains the networks 0.1 points or less.
-- **With 40% of the labels made random, it does.** The kernel's error on digits halves, from
-  10.7% to 5.4%. The network is best after 2 of its 47 passes, with 42% right, and ends at 32%.
+- **With right labels, regularization hardly matters.** It gains a kernel that learns from 8,000
+  pictures nothing on digits and 0.7 points on photos. Weight decay gains the networks 0.1 points
+  or less.
+- **With 40% of the labels made random, it does.** The error of the same kernel on digits halves,
+  from 10.7% to 5.4%, at the strength that does best on the new digits. The network is best after
+  2 of its 47 passes, with 42% right, and ends at 32%.
   That networks learn simple patterns first and remember the rest later was shown by
   [Arpit et al. (2017)](https://arxiv.org/abs/1706.05394).
 

@@ -18,13 +18,14 @@ and ImageNet are not tested here.
 - The networks do memorize. They fit random labels on 50,000 photos to 99.0% and 99.9%, and are
   then right on 9 to 10% of new ones, which is chance. With the right labels they get 51% and 53%.
   All of it is within 1.5 points of the paper.
-- Random labels take 2.8 times as long to fit as the right ones. The paper has 2 times.
+- Random labels take 2.2 times as long to fit as the right ones. The paper has 2 times.
 - The older method, a kernel that fits all 60,000 digits exactly, gets 1.22% of new ones wrong.
   The paper has 1.2%.
-- With right labels, holding the methods back gains little, as the paper says: nothing for the
-  kernel on digits, 1.8 points on photos, and 0.3 for the network.
-- With 40% of the labels made random it matters a lot. The kernel's error on digits halves, from
-  10.7% to 5.4%. The network is best after 2 of its 47 passes, with 42% right, and
+- With right labels, holding the methods back gains little. For a kernel that learns from 8,000
+  pictures it is nothing on digits, as the paper says, and 0.7 points on photos. For the network,
+  stopping at the best moment gains 0.3.
+- With 40% of the labels made random it matters a lot. The error of the same kernel on digits
+  halves, from 10.7% to 5.4%. The network is best after 2 of its 47 passes, with 42% right, and
   ends at 32%.
 
 That networks learn simple patterns first and remember the rest later was shown by

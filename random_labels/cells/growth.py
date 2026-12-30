@@ -1,10 +1,15 @@
 # @name More and more wrong labels
-def passes_to(share, net=SMALL, pictures="photos", most=99):
-    """How many passes until this % of the training pictures is right."""
+FITTED = 98  # % right in training; a little below where the runs stop, so that all pass it
+
+
+def passes_to(share, net=SMALL, pictures="photos"):
+    """How many passes until the network has fitted its training pictures."""
     wanted = (networks["network"] == net) & (networks["pictures"] == pictures)
     run = networks[wanted & (networks["wrong"] == share) & (networks["decay"] == 0)]
-    done = run.loc[run["train"] >= most, "pass"]
-    return done.iloc[0] if len(done) else float("nan")
+    done = run.loc[run["train"] >= FITTED, "pass"]
+    if done.empty:
+        raise ValueError(f"{net} never fitted {pictures} with {share:.0%} of the labels random")
+    return done.iloc[0]
 
 
 one_layer = on_photos[(on_photos["network"] == SMALL) & (on_photos["decay"] == 0)].sort_values(

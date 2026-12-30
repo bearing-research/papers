@@ -18,13 +18,14 @@ and ImageNet are not tested here.
 - The networks do memorize. They fit random labels on 50,000 photos to 99.0% and 99.9%, and are
   then right on 9 to 10% of new ones, which is chance. With the right labels they get 51% and 53%.
   All of it is within 1.5 points of the paper.
-- Random labels take 2.8 times as long to fit as the right ones. The paper has 2 times.
+- Random labels take 2.2 times as long to fit as the right ones. The paper has 2 times.
 - The older method, a kernel that fits all 60,000 digits exactly, gets 1.22% of new ones wrong.
   The paper has 1.2%.
-- With right labels, holding the methods back gains little, as the paper says: nothing for the
-  kernel on digits, 1.8 points on photos, and 0.3 for the network.
-- With 40% of the labels made random it matters a lot. The kernel's error on digits halves, from
-  10.7% to 5.4%. The network is best after 2 of its 47 passes, with 42% right, and
+- With right labels, holding the methods back gains little. For a kernel that learns from 8,000
+  pictures it is nothing on digits, as the paper says, and 0.7 points on photos. For the network,
+  stopping at the best moment gains 0.3.
+- With 40% of the labels made random it matters a lot. The error of the same kernel on digits
+  halves, from 10.7% to 5.4%. The network is best after 2 of its 47 passes, with 42% right, and
   ends at 32%.
 
 That networks learn simple patterns first and remember the rest later was shown by
@@ -145,7 +146,9 @@ def learn(train, test, hidden, *, decay=0.0, until=99.0, seed=0):
     """Gradient descent, by the paper's recipe, until this % of the training pictures is right.
 
     The rate starts at 0.01 and shrinks by 5% after every pass, with a momentum of 0.9. decay is
-    how hard every step pulls the weights toward zero. The result has a row for each pass.
+    how hard every step pulls the weights toward zero. The result has a row for each pass, with
+    how much the network gets right after it. In training that is on 10,000 pictures, or on all of
+    them once it may be done.
     """
     (x, y), rng = train, np.random.default_rng(seed)
     sizes = [x.shape[1], *hidden, 10]
@@ -157,12 +160,11 @@ def learn(train, test, hidden, *, decay=0.0, until=99.0, seed=0):
     history = []
     for step in range(MOST):
         rate, order = np.float32(0.01 * 0.95**step), rng.permutation(len(x))
-        loss = correct = 0
+        loss = 0
         for start in range(0, len(x) - BATCH + 1, BATCH):
             rows = order[start : start + BATCH]
             active, wanted = outputs(layers, x[rows]), (np.arange(BATCH), y[rows])
             scores = active[-1] - active[-1].max(axis=1, keepdims=True)
-            correct += np.sum(scores[wanted] == 0)
             miss = np.exp(scores)
             miss /= miss.sum(axis=1, keepdims=True)
             loss -= np.log(miss[wanted] + np.float32(1e-12)).sum()
@@ -179,10 +181,9 @@ def learn(train, test, hidden, *, decay=0.0, until=99.0, seed=0):
                     slope *= rate
                     speed -= slope
                     part += speed
-        on_the_way = 100 * correct / len(x)
-        # Going over all training pictures again takes time, so only when it may be done.
-        last = step == MOST - 1
-        trained = right(layers, x, y) if last or on_the_way > until - 1.5 else on_the_way
+        trained = right(layers, x[:10_000], y[:10_000])
+        if trained > until - 0.5 or step == MOST - 1:
+            trained = right(layers, x, y)
         history.append((step + 1, loss / len(x), trained, right(layers, *test)))
         if trained >= until:
             break
@@ -262,8 +263,8 @@ ends.round({"loss": 2, "train": 2, "test": 2}).reset_index()
 | MLP 1x512 | photos | 0.6 | 0 | 54 | 0.16 | 99.01 | 24.02 |
 | MLP 1x512 | photos | 0.8 | 0 | 63 | 0.16 | 99.08 | 16.11 |
 | MLP 1x512 | shuffled | 0 | 0 | 25 | 0.11 | 99.18 | 50.74 |
-| MLP 1x512 | random pixels | 0 | 0 | 7 | 0.09 | 100 | 10.7 |
-| MLP 1x512 | gaussian | 0 | 0 | 7 | 0.09 | 100 | 10.25 |
+| MLP 1x512 | random pixels | 0 | 0 | 6 | 0.33 | 99.71 | 10.18 |
+| MLP 1x512 | gaussian | 0 | 0 | 6 | 0.31 | 99.82 | 10.44 |
 
 ## What the paper has
 
@@ -359,12 +360,17 @@ random, 36% are wrong.
 
 ```python
 # @name More and more wrong labels
-def passes_to(share, net=SMALL, pictures="photos", most=99):
-    """How many passes until this % of the training pictures is right."""
+FITTED = 98  # % right in training; a little below where the runs stop, so that all pass it
+
+
+def passes_to(share, net=SMALL, pictures="photos"):
+    """How many passes until the network has fitted its training pictures."""
     wanted = (networks["network"] == net) & (networks["pictures"] == pictures)
     run = networks[wanted & (networks["wrong"] == share) & (networks["decay"] == 0)]
-    done = run.loc[run["train"] >= most, "pass"]
-    return done.iloc[0] if len(done) else float("nan")
+    done = run.loc[run["train"] >= FITTED, "pass"]
+    if done.empty:
+        raise ValueError(f"{net} never fitted {pictures} with {share:.0%} of the labels random")
+    return done.iloc[0]
 
 
 one_layer = on_photos[(on_photos["network"] == SMALL) & (on_photos["decay"] == 0)].sort_values(
@@ -388,12 +394,12 @@ growth.join(PAPER_FIGURE.add_prefix("paper, ")).round(2).reset_index().rename(
 
 | labels made random | train | test error | passes | times longer | paper, times longer | paper, test error |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 99.14 | 49.01 | 25 | 1 | 1 | 49.5 |
-| 0.2 | 99.01 | 58.97 | 37 | 1.48 | 1.43 | 65.7 |
-| 0.4 | 99.09 | 68.16 | 47 | 1.88 | 1.68 | 75.8 |
-| 0.6 | 99.01 | 75.98 | 54 | 2.16 | 1.93 | 86.6 |
-| 0.8 | 99.08 | 83.89 | 63 | 2.52 | 1.97 | 88.4 |
-| 1 | 99.02 | 90.77 | 69 | 2.76 | 1.97 | 89.9 |
+| 0 | 99.14 | 49.01 | 23 | 1 | 1 | 49.5 |
+| 0.2 | 99.01 | 58.97 | 34 | 1.48 | 1.43 | 65.7 |
+| 0.4 | 99.09 | 68.16 | 39 | 1.7 | 1.68 | 75.8 |
+| 0.6 | 99.01 | 75.98 | 45 | 1.96 | 1.93 | 86.6 |
+| 0.8 | 99.08 | 83.89 | 47 | 2.04 | 1.97 | 88.4 |
+| 1 | 99.02 | 90.77 | 51 | 2.22 | 1.97 | 89.9 |
 
 ## Figure 1, with the plain network
 
@@ -557,12 +563,15 @@ exact.assign(**{"the paper, %": exact["pictures"].map(PAPER_KERNEL)}).round(2)
 
 ## When some labels are wrong
 
-The paper finds that regularization hardly matters: the kernel does as well without any, and the
-networks lose a point or so. All of that is with the right labels. Real data has mistakes in it.
+The paper finds that regularization matters little: on digits the kernel does as well without
+any, and the plain networks lose a point at most. Only on photos put through random filters does
+it help the kernel, from 17% wrong to 15%. All of that is with the right labels. Real data has
+mistakes in it.
 
-So here both are tried with 40% of the labels made random. The kernel gets *ridge*
-regularization, which lets it miss a label when fitting it would cost too much, at seven
-strengths. The network gets the simplest kind there is: stop early.
+So here both are tried with 40% of the labels made random. The kernel learns from 8,000 pictures,
+not all of them, so that seven strengths can be tried. It gets *ridge* regularization, which lets
+it miss a label when fitting it would cost too much. The network gets the simplest kind there
+is: stop early.
 
 The best strength, and the best moment to stop, are picked on the new pictures themselves, for
 right and wrong labels alike. So the gains are the most that could be had.
@@ -586,9 +595,9 @@ WIDTHS = {"digits": (3.0, 5.0), "photos": (5.0, 8.0)}
 STRENGTHS = (0, 0.001, 0.01, 0.1, 1, 10, 100)
 
 
-def by_strength(pictures, width):
+def by_strength(train, test, width):
     """% wrong on new pictures, for each strength of the regularization, right labels or not."""
-    (x, y), (new, real) = ready(pictures)
+    (x, y), (new, real) = train, test
     x, y = x[:FEW], y[:FEW]
     sizes, ways = eigh(alike(x, x, width).astype(float), overwrite_a=True)
     seen_new = alike(new, x, width).astype(float) @ ways
@@ -597,34 +606,41 @@ def by_strength(pictures, width):
         wanted = ways.T @ np.eye(10)[with_wrong(y, share, np.random.default_rng(3))]
         for strength in STRENGTHS:
             said = (seen_new @ (wanted / (sizes[:, None] + strength))).argmax(axis=1)
-            rows.append((pictures, width, share, strength, 100 * np.mean(said != real)))
+            rows.append((width, share, strength, 100 * np.mean(said != real)))
     return rows
 
 
 strengths = pd.DataFrame(
     [
-        row
+        (name, *row)
         for name, widths in WIDTHS.items()
         for width in widths
-        for row in by_strength(name, width)
+        for row in by_strength(*ready(name), width)
     ],
     columns=["pictures", "width", "wrong", "strength", "error"],
 )
-# For each, the better width: with every label fitted exactly, and at the best strength.
-best = strengths.groupby(["pictures", "wrong"])["error"].min().rename("best strength")
-exactly = strengths[strengths["strength"] == 0].groupby(["pictures", "wrong"])["error"].min()
-regularized = pd.DataFrame({"labels fitted exactly": exactly, "best strength": best})
+# Each line is at the width that does best with every label fitted exactly.
+exactly = strengths[strengths["strength"] == 0]
+chosen = exactly.loc[exactly.groupby(["pictures", "wrong"])["error"].idxmin()]
+at_width = strengths.merge(chosen[["pictures", "wrong", "width"]])
+regularized = pd.DataFrame(
+    {
+        "width": chosen.set_index(["pictures", "wrong"])["width"],
+        "labels fitted exactly": chosen.set_index(["pictures", "wrong"])["error"],
+        "best strength": at_width.groupby(["pictures", "wrong"])["error"].min(),
+    }
+)
 regularized.round(2).reset_index().rename(columns={"wrong": "labels made random"})
 ```
 
 **Output**
 
-| pictures | labels made random | labels fitted exactly | best strength |
-| --- | --- | --- | --- |
-| digits | 0 | 2.9 | 2.9 |
-| digits | 0.4 | 10.67 | 5.38 |
-| photos | 0 | 54.53 | 52.69 |
-| photos | 0.4 | 63.71 | 58.27 |
+| pictures | labels made random | width | labels fitted exactly | best strength |
+| --- | --- | --- | --- | --- |
+| digits | 0 | 5 | 2.9 | 2.9 |
+| digits | 0.4 | 3 | 10.67 | 5.38 |
+| photos | 0 | 5 | 54.53 | 53.84 |
+| photos | 0.4 | 5 | 63.71 | 58.96 |
 
 ## Stop early, or go on to the end
 
@@ -651,11 +667,11 @@ stopping.round(1)
 
 | labels made random | at the end | at best | best pass | training right by then |
 | --- | --- | --- | --- | --- |
-| 0 | 51 | 51.3 | 22 | 96.8 |
-| 0.2 | 41 | 46.3 | 4 | 47.1 |
-| 0.4 | 31.8 | 41.5 | 2 | 31.1 |
-| 0.6 | 24 | 37.9 | 2 | 23.1 |
-| 0.8 | 16.1 | 28.2 | 2 | 16.4 |
+| 0 | 51 | 51.3 | 22 | 97.8 |
+| 0.2 | 41 | 46.3 | 4 | 53 |
+| 0.4 | 31.8 | 41.5 | 2 | 37.1 |
+| 0.6 | 24 | 37.9 | 2 | 28.7 |
+| 0.8 | 16.1 | 28.2 | 2 | 21.9 |
 
 ## What regularization is worth
 
@@ -668,14 +684,14 @@ import matplotlib.pyplot as plt
 plt.style.use("strata")
 
 
-def draw_wrong(strengths, networks):
+def draw_wrong(at_width, networks):
     fig, (left, middle, right_one) = plt.subplots(1, 3, figsize=(12, 3.8))
     colors = {0: "C0", 0.4: "C1"}
     labels = {0: "right labels", 0.4: "40% made random"}
     for ax, pictures in ((left, "digits"), (middle, "photos")):
-        rows = strengths[strengths["pictures"] == pictures]
+        rows = at_width[at_width["pictures"] == pictures]
         for share, color in colors.items():
-            line = rows[rows["wrong"] == share].groupby("strength")["error"].min()
+            line = rows[rows["wrong"] == share].sort_values("strength")["error"]
             ax.plot(range(len(line)), line, "o-", color=color, label=labels[share])
         ax.set_xticks(range(len(STRENGTHS)), ["none", *(f"{s:g}" for s in STRENGTHS[1:])])
         ax.set_xlabel("strength of the regularization")
@@ -692,7 +708,7 @@ def draw_wrong(strengths, networks):
     return fig
 
 
-draw_wrong(strengths, networks)
+draw_wrong(at_width, networks)
 ```
 
 ![cell output](results/2.png)
@@ -813,8 +829,8 @@ claims
 | Its two plain networks fit random labels: 99.3% and 100% right in training | 99.0% and 99.9% | holds |
 | On new photos they are then no better than chance: 10.6% and 10.5% right | 9.2% and 10.4% | holds |
 | With the right labels they get 50.5% and 52.4% | 51.0% and 52.8% | holds |
-| Random labels take the small one 1.97 times as long to fit | 2.8 times, 69 passes against 25 | holds |
-| Noise in place of the pictures is fitted sooner than random labels are | in 7 passes | holds |
+| Random labels take the small one 1.97 times as long to fit | 2.2 times, 51 passes against 23 | holds |
+| Noise in place of the pictures is fitted sooner than random labels are | in 6 passes | holds |
 | The more labels are random, the more new photos it gets wrong: 49.5% to 89.9% | 49.0% to 90.8%, rising at every step | holds |
 | Weight decay changes little on new photos: -0.1 and +1.0 points | +0.1 and +0.0 | holds |
 | With weight decay they still fit random labels: 99.2% and 100% | 98.6% and 99.9% | holds |
@@ -902,11 +918,11 @@ MAIN = [
         "section 5; table 3",
         (
             f"{claims['here'][8]} of digits and {claims['here'][9]} of photos wrong; "
-            f"regularization gains {gains['digits', 0]:.2f} points on digits",
+            f"regularization gains {gains['digits', 0]:.2f} points on {FEW:,} digits",
             word(v == "holds" for v in verdict[[8, 9, 10]]),
         ),
         (
-            "with 40% of the labels random, it takes the error from "
+            f"with 40% of the labels of {FEW:,} pictures random, it takes the error from "
             + " and from ".join(
                 f"{row['labels fitted exactly']:.1f}% to {row['best strength']:.1f}% on {name}"
                 for name, row in halfway.iterrows()
@@ -928,19 +944,20 @@ main_claims
 | --- | --- | --- | --- | --- | --- |
 | Networks fit random labels perfectly, and are then at chance on new pictures | abstract; table 1 | its two plain networks: 99.0% and 99.9% in training, 9.2% and 10.4% on new photos | holds |  | not tested |
 | So do state-of-the-art convolutional networks, up to ImageNet | abstract; tables 1 and 2 |  | not tested |  | not tested |
-| Convolutional networks fit pictures replaced by noise as well | abstract; figure 1a |  | not tested | with a plain network, shuffled 99.2%, random pixels 100.0%, gaussian 100.0% | holds |
-| Random labels take only a small constant factor longer to fit | section 1.1; figure 1b | 2.8 times, 69 passes against 25 | holds |  | not tested |
+| Convolutional networks fit pictures replaced by noise as well | abstract; figure 1a |  | not tested | with a plain network, shuffled 99.2%, random pixels 99.7%, gaussian 99.8% | holds |
+| Random labels take only a small constant factor longer to fit | section 1.1; figure 1b | 2.2 times, 51 passes against 23 | holds |  | not tested |
 | New pictures go wrong steadily more often as more labels are random | section 1.1; figure 1c | 49.0% to 90.8%, rising at every step | holds |  | not tested |
 | Explicit regularization is neither necessary nor enough to control the error | section 1.1; tables 1 and 4 | weight decay adds +0.1 and +0.0 points, and random labels still fit | holds | with 40% of the labels random, stopping early gains 9.6 points; with right ones, 0.3 | does not hold |
-| A kernel that fits every label exactly does well; on digits, regularization does not help | section 5; table 3 | 1.22% of digits and 43.2% of photos wrong; regularization gains 0.00 points on digits | holds | with 40% of the labels random, it takes the error from 10.7% to 5.4% on digits and from 63.7% to 58.3% on photos | does not hold |
+| A kernel that fits every label exactly does well; on digits, regularization does not help | section 5; table 3 | 1.22% of digits and 43.2% of photos wrong; regularization gains 0.00 points on 8,000 digits | holds | with 40% of the labels of 8,000 pictures random, it takes the error from 10.7% to 5.4% on digits and from 63.7% to 59.0% on photos | does not hold |
 
 ## Use it
 
-- **Your own data.** `learn` takes pictures as rows of numbers with a label from 0 to 9, and
-  `exact_fit` the same. Give your labels to `with_wrong` first, and see how well your model
-  remembers nonsense.
-- **Wrong labels.** `by_strength` shows how much regularization is worth on your data when some of
-  the labels are wrong.
+- **Your own data.** Both methods take pictures as rows of numbers, with a label from 0 to 9. For
+  `learn`, put the rows through `whitened` first. For `exact_fit`, divide them by 255 as 32-bit
+  numbers, as `ready` does. Give the labels to `with_wrong`, and see how well your model remembers
+  nonsense.
+- **Wrong labels.** `by_strength` takes the same pictures as `exact_fit`, and shows how much
+  regularization is worth on them when some of the labels are wrong.
 - **Another network.** Add its layers to `HIDDEN` and how far to train it to `UNTIL`.
 - **Cite the paper** for the ideas: Zhang et al., *Understanding deep learning requires rethinking
   generalization*, ICLR 2017. Cite this notebook for the check.

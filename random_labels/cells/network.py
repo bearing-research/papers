@@ -30,7 +30,9 @@ def learn(train, test, hidden, *, decay=0.0, until=99.0, seed=0):
     """Gradient descent, by the paper's recipe, until this % of the training pictures is right.
 
     The rate starts at 0.01 and shrinks by 5% after every pass, with a momentum of 0.9. decay is
-    how hard every step pulls the weights toward zero. The result has a row for each pass.
+    how hard every step pulls the weights toward zero. The result has a row for each pass, with
+    how much the network gets right after it. In training that is on 10,000 pictures, or on all of
+    them once it may be done.
     """
     (x, y), rng = train, np.random.default_rng(seed)
     sizes = [x.shape[1], *hidden, 10]
@@ -42,12 +44,11 @@ def learn(train, test, hidden, *, decay=0.0, until=99.0, seed=0):
     history = []
     for step in range(MOST):
         rate, order = np.float32(0.01 * 0.95**step), rng.permutation(len(x))
-        loss = correct = 0
+        loss = 0
         for start in range(0, len(x) - BATCH + 1, BATCH):
             rows = order[start : start + BATCH]
             active, wanted = outputs(layers, x[rows]), (np.arange(BATCH), y[rows])
             scores = active[-1] - active[-1].max(axis=1, keepdims=True)
-            correct += np.sum(scores[wanted] == 0)
             miss = np.exp(scores)
             miss /= miss.sum(axis=1, keepdims=True)
             loss -= np.log(miss[wanted] + np.float32(1e-12)).sum()
@@ -64,10 +65,9 @@ def learn(train, test, hidden, *, decay=0.0, until=99.0, seed=0):
                     slope *= rate
                     speed -= slope
                     part += speed
-        on_the_way = 100 * correct / len(x)
-        # Going over all training pictures again takes time, so only when it may be done.
-        last = step == MOST - 1
-        trained = right(layers, x, y) if last or on_the_way > until - 1.5 else on_the_way
+        trained = right(layers, x[:10_000], y[:10_000])
+        if trained > until - 0.5 or step == MOST - 1:
+            trained = right(layers, x, y)
         history.append((step + 1, loss / len(x), trained, right(layers, *test)))
         if trained >= until:
             break

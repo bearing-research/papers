@@ -62,11 +62,11 @@ MAIN = [
         "section 5; table 3",
         (
             f"{claims['here'][8]} of digits and {claims['here'][9]} of photos wrong; "
-            f"regularization gains {gains['digits', 0]:.2f} points on digits",
+            f"regularization gains {gains['digits', 0]:.2f} points on {FEW:,} digits",
             word(v == "holds" for v in verdict[[8, 9, 10]]),
         ),
         (
-            "with 40% of the labels random, it takes the error from "
+            f"with 40% of the labels of {FEW:,} pictures random, it takes the error from "
             + " and from ".join(
                 f"{row['labels fitted exactly']:.1f}% to {row['best strength']:.1f}% on {name}"
                 for name, row in halfway.iterrows()
