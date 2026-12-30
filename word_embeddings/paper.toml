@@ -1,0 +1,9 @@
+title = "Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings"
+authors = ["Tolga Bolukbasi", "Kai-Wei Chang", "James Zou", "Venkatesh Saligrama", "Adam Kalai"]
+venue = "NeurIPS"
+year = 2016
+link = "https://arxiv.org/abs/1607.06520"
+topics = ["Fairness", "Word embeddings"]
+finding = "The fix does what the paper says, and costs 6 to 7 points on analogies about family. People's stereotypes of occupations can still be learned from the debiased words, a little less well than before."
+download = "120 MB"
+time = "about three minutes"
