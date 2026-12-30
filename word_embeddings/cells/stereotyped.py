@@ -18,8 +18,11 @@ counts["point along she - he"] = best[best["score"] >= last].groupby("fix").size
 given = {frozenset(p) for p in EQUAL_PAIRS}
 best["given"] = [frozenset(p) in given for p in zip(best["she"], best["he"], strict=True)]
 counts["given to the hard fix"] = best.groupby("fix")["given"].sum()
-counts["appropriate (6+) and not given"] = (
-    best[(best["appropriate"] >= 6) & ~best["given"]].groupby("fix").size()
+# The list is filled anew after a fix, so a count can stay while the pairs change.
+proper = best[best["appropriate"] >= 6]
+was_proper = proper[proper["fix"] == "as trained"][["she", "he"]]
+counts["appropriate (6+) and there as trained"] = (
+    proper.merge(was_proper, on=["she", "he"]).groupby("fix").size()
 )
 counts = counts.reindex(["as trained", "soft", "hard"])
 counts.reset_index()

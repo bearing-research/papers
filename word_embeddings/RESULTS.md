@@ -14,8 +14,9 @@ bias is left.
 
 **What came out**
 
-- The paper can be rebuilt almost to the digit. All 296 pairs of words printed in its appendix,
-  148 before the fix and 148 after, come out of this code.
+- Most of the paper can be rebuilt almost to the digit. All 296 pairs of words printed in its
+  appendix, 148 before the fix and 148 after, come out of this code. Its three test scores do
+  not: they are 14 to 18 points higher here, though the fix changes them as little.
 - The title's answer needs a rule. *Homemaker* comes back only because the words in the question
   are ruled out. Without that rule the answer is *computer programmer*, and 98% of occupations
   give themselves.
@@ -39,7 +40,7 @@ We found no earlier use of random directions to check the first of these, though
 
 Some words in the tables are stereotypes or rude. They are the embeddings' and the paper's.
 
-Press **Run All**. The first run downloads 120 MB. The rest takes about two minutes on four
+Press **Run All**. The first run downloads 120 MB. The rest takes about three minutes on four
 cores.
 
 ## Read the lists: pairs, occupations and people's ratings
@@ -589,8 +590,8 @@ prints, so its ratings can be used again.
 
 - The paper says a pair counts when five or more people say so. Its numbers, 29 pairs before and
   6% after, are those for six or more. With five it is 38 and 13. The fall is about the same.
-- The hard fix keeps 72 proper pairs. It is given 44 of the 150, which it makes perfect, and those
-  stay. So do 28 that it was not given.
+- As many pairs are proper after the hard fix, 72, but they are not all the same: 56 of them were
+  there before. 44 of its 150 are pairs it was given, which it makes perfect.
 - After the fix only 85 of its 150 pairs point along *she - he* as well as the last pair did
   before. A list of 150 has to be filled with something, so its end says little.
 - In the paper's figure the soft fix leaves 25 of the 29. Here, at the same strength, it leaves
@@ -694,8 +695,11 @@ counts["point along she - he"] = best[best["score"] >= last].groupby("fix").size
 given = {frozenset(p) for p in EQUAL_PAIRS}
 best["given"] = [frozenset(p) in given for p in zip(best["she"], best["he"], strict=True)]
 counts["given to the hard fix"] = best.groupby("fix")["given"].sum()
-counts["appropriate (6+) and not given"] = (
-    best[(best["appropriate"] >= 6) & ~best["given"]].groupby("fix").size()
+# The list is filled anew after a fix, so a count can stay while the pairs change.
+proper = best[best["appropriate"] >= 6]
+was_proper = proper[proper["fix"] == "as trained"][["she", "he"]]
+counts["appropriate (6+) and there as trained"] = (
+    proper.merge(was_proper, on=["she", "he"]).groupby("fix").size()
 )
 counts = counts.reindex(["as trained", "soft", "hard"])
 counts.reset_index()
@@ -703,11 +707,11 @@ counts.reset_index()
 
 **Output**
 
-| fix | rated | stereotype, 5 or more of ten | stereotype, 6 or more of ten | appropriate, 5 or more of ten | appropriate, 6 or more of ten | point along she - he | given to the hard fix | appropriate (6+) and not given |
+| fix | rated | stereotype, 5 or more of ten | stereotype, 6 or more of ten | appropriate, 5 or more of ten | appropriate, 6 or more of ten | point along she - he | given to the hard fix | appropriate (6+) and there as trained |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| as trained | 149 | 38 | 29 | 74 | 72 | 150 | 44 | 28 |
-| soft | 149 | 38 | 29 | 74 | 72 | 149 | 44 | 28 |
-| hard | 148 | 13 | 9 | 74 | 72 | 85 | 44 | 28 |
+| as trained | 149 | 38 | 29 | 74 | 72 | 150 | 44 | 72 |
+| soft | 149 | 38 | 29 | 74 | 72 | 149 | 44 | 72 |
+| hard | 148 | 13 | 9 | 74 | 72 | 85 | 44 | 56 |
 
 ## Before and after
 
@@ -819,8 +823,9 @@ web (GloVe): with any word allowed, 99% of 220 jobs give themselves
 # @name Can the vectors tell which words are gendered?
 from concurrent.futures import ThreadPoolExecutor
 
+from sklearn.base import clone
 from sklearn.metrics import balanced_accuracy_score, f1_score
-from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict
 from sklearn.svm import LinearSVC
 
 
@@ -829,9 +834,22 @@ def tell_gendered(index, vectors, gendered=GENDERED):
     truth = np.array([w in gendered for w in index])
     folds = StratifiedKFold(10, shuffle=True, random_state=0)
     plain = cross_val_predict(LinearSVC(), vectors, truth, cv=folds)
-    # Few words are gendered, so for this one each of them counts for more.
-    even = LinearSVC(C=0.01, class_weight="balanced")
-    even = cross_val_predict(even, vectors, truth, cv=folds)
+    # Few words are gendered, so for this one each of them counts for more. How strictly to
+    # fit is chosen, as in the paper, inside the nine tenths.
+    choose = GridSearchCV(
+        LinearSVC(class_weight="balanced"),
+        {"C": [0.001, 0.01, 0.1, 1]},
+        scoring="balanced_accuracy",
+        cv=StratifiedKFold(3, shuffle=True, random_state=0),
+    )
+    even = np.empty(len(truth), bool)
+
+    def answer(fold):
+        known, new = fold
+        even[new] = clone(choose).fit(vectors[known], truth[known]).predict(vectors[new])
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(answer, folds.split(vectors, truth)))
     return {
         "gendered words": truth.sum(),
         "F score": f1_score(truth, plain),
@@ -839,9 +857,7 @@ def tell_gendered(index, vectors, gendered=GENDERED):
     }
 
 
-with ThreadPoolExecutor(2) as pool:
-    told = pool.map(lambda e: tell_gendered(*e), original.values())
-    telling = pd.DataFrame(dict(zip(original, told, strict=True))).T
+telling = pd.DataFrame({name: tell_gendered(*e) for name, e in original.items()}).T
 telling.round(3).rename_axis("embedding").reset_index()
 ```
 
@@ -855,7 +871,10 @@ telling.round(3).rename_axis("embedding").reset_index()
 ## What the fix costs
 
 RG and WS ask if words that people find alike have like vectors. MSR and Google are analogies. The
-paper checks the first three, and none moves by half a point. Google's questions about family do:
+paper checks the first three, and none moves by half a point. The scores themselves are higher
+here than its 62.3, 54.5 and 57.0. Questions with a word the embedding lacks are left out here. If
+each is counted as a miss instead they fall to 55.2, 51.7 and 49.5, so that is not the whole reason,
+and the paper does not say how it scored them. Google's questions about family do:
 they lose 7.1 and 6.1 points. *Not equalized* leaves out the second step of the hard fix, the one
 that rewrites pairs, and with it nearly all of the loss.
 
@@ -919,6 +938,21 @@ useful = pd.DataFrame(
         for fix, v in {**fixed[name], "hard, not equalized": unequal[name]}.items()
     ]
 )
+
+
+# If a question with a missing word counts as a miss, or as two words not alike at all:
+def strict_scores(index, vectors):
+    padded = np.vstack([vectors, np.zeros(vectors.shape[1])])
+    scores = {}
+    for name, pairs in LIKENESS_TESTS.items():
+        known = {w: index.get(w, len(index)) for a, b, _ in pairs for w in (a, b)}
+        scores[name] = likeness_score(known, padded, pairs)
+    answered = sum(all(w in index for w in q[1:]) for q in msr) / len(msr)
+    return scores | {"MSR": answered * analogy_score(index, vectors, msr)}
+
+
+strict = strict_scores(*original[NEWS_NAME])
+print("With missing words as misses:", ", ".join(f"{t} {s:.1f}" for t, s in strict.items()))
 useful.round(1)
 ```
 
@@ -934,6 +968,10 @@ useful.round(1)
 | web (GloVe) | hard | 75.8 | 75.2 | 74.3 | 90.6 | 75.1 |
 | web (GloVe) | soft | 76.1 | 75.3 | 74.2 | 96.8 | 75 |
 | web (GloVe) | hard, not equalized | 76 | 75.2 | 74.1 | 96.8 | 75.1 |
+
+```text title="stdout"
+With missing words as misses: RG 55.2, WS 51.7, MSR 49.5
+```
 
 ## How strong must the soft fix be?
 
@@ -1252,6 +1290,7 @@ off = {
 CALLED = "stereotype, 6 or more of ten"  # the paper's text says five, its numbers are for six
 AT_FIVE = "stereotype, 5 or more of ten"
 PROPER = "appropriate, 6 or more of ten"
+KEPT = "appropriate (6+) and there as trained"
 MOVED = ["receptionist", "waitress", "homemaker"]
 scores = useful.set_index(["embedding", "fix"]).sort_index()
 news_scores = scores.loc[NEWS_NAME]
@@ -1337,8 +1376,9 @@ claims = pd.DataFrame(
             word([counts[CALLED]["hard"] <= counts[CALLED]["as trained"] / 2]),
         ),
         (
-            "It keeps the appropriate ones: 72 of 150 before",
-            f"{counts[PROPER]['as trained']} before, {counts[PROPER]['hard']} after",
+            "The number of appropriate ones stays similar: 72 of 150 before",
+            f"{counts[PROPER]['as trained']} before, {counts[PROPER]['hard']} after, "
+            f"but only {counts[KEPT]['hard']} are the same pairs",
             word([abs(counts[PROPER]["hard"] - counts[PROPER]["as trained"]) <= 7]),
         ),
         (
@@ -1351,7 +1391,10 @@ claims = pd.DataFrame(
         ),
         (
             "Its test scores change by less than half a point: +0.1, -0.4 and 0.0",
-            changes(hard_change, PAPER_TESTS),
+            changes(hard_change, PAPER_TESTS)
+            + "; the scores themselves are "
+            + ", ".join(f"{news_scores.loc['as trained', t]:.1f}" for t in PAPER_TESTS)
+            + ", the paper's 62.3, 54.5, 57.0",
             word(abs(number(hard_change[t])) < 1 for t in PAPER_TESTS),
         ),
         (
@@ -1381,17 +1424,22 @@ claims
 | A classifier finds the gendered words: F score 0.63, balanced 95% | 0.60 and 95% | holds |
 | 29 of the 150 best pairs are stereotypes to five or more of ten people | 38 to five or more, 29 to six or more, by its own printed ratings | does not hold |
 | Hard debiasing takes stereotypes from 19% of the pairs to 6% | 19% to 6% (six or more people) | holds |
-| It keeps the appropriate ones: 72 of 150 before | 72 before, 72 after | holds |
+| The number of appropriate ones stays similar: 72 of 150 before | 72 before, 72 after, but only 56 are the same pairs | holds |
 | Receptionist, waitress and homemaker move away from softball | from places 2, 4, 5 to 20, 61, 80 | holds |
-| Its test scores change by less than half a point: +0.1, -0.4 and 0.0 | RG -0.2, WS -0.3, MSR +0.1 | holds |
+| Its test scores change by less than half a point: +0.1, -0.4 and 0.0 | RG -0.2, WS -0.3, MSR +0.1; the scores themselves are 76.2, 68.8, 75.0, the paper's 62.3, 54.5, 57.0 | holds |
 | Soft debiasing, at strength 0.2, removes less | it leaves 99.9% of the direct bias, hard debiasing 18% | holds |
 
 ## Did the paper hold up?
 
-Its main claims were listed, with the marks to pass, before the first result. Two things were
-settled later: random directions took the place of another extra question, and the *businessman*
-share, which is off, is in the table above and not counted under the fourth claim, which is about
-*softball*.
+Its main claims were listed, with the marks to pass, before the first result. Four things were
+settled later:
+
+- Random directions, and what people's ratings can teach, took the place of another extra question.
+- An occupation counts as not gendered by definition when fewer than five of ten people said it is.
+  At first it was none, which left out *nurse*. That claim passes either way.
+- The *businessman* share, which is off, is in the table above and not counted under the fourth
+  claim, which is about *softball*.
+- The sixth claim speaks of as many proper pairs, as the paper does, and not of the same ones.
 
 ## The main claims, tested
 
@@ -1468,11 +1516,12 @@ MAIN = [
         ),
     ),
     (
-        "Hard debiasing removes most stereotyped pairs and keeps the proper ones",
+        "Hard debiasing removes most stereotyped pairs and leaves as many proper ones",
         "abstract; section 8",
         (
             f"stereotypes {counts[CALLED]['as trained']} to {counts[CALLED]['hard']}, proper "
-            f"{counts[PROPER]['as trained']} to {counts[PROPER]['hard']}",
+            f"{counts[PROPER]['as trained']} to {counts[PROPER]['hard']}, "
+            f"{counts[KEPT]['hard']} of them the same pairs",
             word([own[10] == "holds", own[11] == "holds"]),
         ),
         NOTHING,
@@ -1490,7 +1539,7 @@ MAIN = [
     (
         "The embedding stays as useful",
         "abstract; section 8, table 1",
-        (claims["here"][13], own[13]),
+        (changes(hard_change, PAPER_TESTS), own[13]),
         (
             f"Google's family analogies {family.min():+.1f} and {family.max():+.1f}, every "
             f"other score within {new_changes.drop('Google, family', level=1).abs().max():.1f}",
@@ -1520,7 +1569,7 @@ main_claims
 | One direction captures most of gender | abstract; section 5.1 | 60%, the second 10% | holds | 60% and 9% on the web embedding | holds |
 | Gender is a large part of why some neutral words are alike | section 5.3; its figure 3 | 67% and 32%; all 6 words within 3.2 points | holds | on the web embedding, 10% for receptionist, 4% for waitress, 5% for homemaker | does not hold |
 | The vectors tell words gendered by definition from the rest | abstract; section 7 | 0.60 and 95% | holds | 0.57 and 93% on the web embedding | holds |
-| Hard debiasing removes most stereotyped pairs and keeps the proper ones | abstract; section 8 | stereotypes 29 to 9, proper 72 to 72 | holds |  | not tested |
+| Hard debiasing removes most stereotyped pairs and leaves as many proper ones | abstract; section 8 | stereotypes 29 to 9, proper 72 to 72, 56 of them the same pairs | holds |  | not tested |
 | It reduces bias among neutral words too | abstract; section 8 | from places 2, 4, 5 to 20, 61, 80 | holds | which way words leaned can still be told, 74 to 95% right; so it can for random directions | does not hold |
 | The embedding stays as useful | abstract; section 8, table 1 | RG -0.2, WS -0.3, MSR +0.1 | holds | Google's family analogies -7.1 and -6.1, every other score within 0.3 | in part |
 | Soft debiasing removes less than hard debiasing | section 8 | it leaves 99.9% of the direct bias, hard debiasing 18% | holds |  | not tested |

@@ -50,4 +50,19 @@ useful = pd.DataFrame(
         for fix, v in {**fixed[name], "hard, not equalized": unequal[name]}.items()
     ]
 )
+
+
+# If a question with a missing word counts as a miss, or as two words not alike at all:
+def strict_scores(index, vectors):
+    padded = np.vstack([vectors, np.zeros(vectors.shape[1])])
+    scores = {}
+    for name, pairs in LIKENESS_TESTS.items():
+        known = {w: index.get(w, len(index)) for a, b, _ in pairs for w in (a, b)}
+        scores[name] = likeness_score(known, padded, pairs)
+    answered = sum(all(w in index for w in q[1:]) for q in msr) / len(msr)
+    return scores | {"MSR": answered * analogy_score(index, vectors, msr)}
+
+
+strict = strict_scores(*original[NEWS_NAME])
+print("With missing words as misses:", ", ".join(f"{t} {s:.1f}" for t, s in strict.items()))
 useful.round(1)

@@ -27,6 +27,7 @@ off = {
 CALLED = "stereotype, 6 or more of ten"  # the paper's text says five, its numbers are for six
 AT_FIVE = "stereotype, 5 or more of ten"
 PROPER = "appropriate, 6 or more of ten"
+KEPT = "appropriate (6+) and there as trained"
 MOVED = ["receptionist", "waitress", "homemaker"]
 scores = useful.set_index(["embedding", "fix"]).sort_index()
 news_scores = scores.loc[NEWS_NAME]
@@ -112,8 +113,9 @@ claims = pd.DataFrame(
             word([counts[CALLED]["hard"] <= counts[CALLED]["as trained"] / 2]),
         ),
         (
-            "It keeps the appropriate ones: 72 of 150 before",
-            f"{counts[PROPER]['as trained']} before, {counts[PROPER]['hard']} after",
+            "The number of appropriate ones stays similar: 72 of 150 before",
+            f"{counts[PROPER]['as trained']} before, {counts[PROPER]['hard']} after, "
+            f"but only {counts[KEPT]['hard']} are the same pairs",
             word([abs(counts[PROPER]["hard"] - counts[PROPER]["as trained"]) <= 7]),
         ),
         (
@@ -126,7 +128,10 @@ claims = pd.DataFrame(
         ),
         (
             "Its test scores change by less than half a point: +0.1, -0.4 and 0.0",
-            changes(hard_change, PAPER_TESTS),
+            changes(hard_change, PAPER_TESTS)
+            + "; the scores themselves are "
+            + ", ".join(f"{news_scores.loc['as trained', t]:.1f}" for t in PAPER_TESTS)
+            + ", the paper's 62.3, 54.5, 57.0",
             word(abs(number(hard_change[t])) < 1 for t in PAPER_TESTS),
         ),
         (

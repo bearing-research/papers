@@ -68,11 +68,12 @@ MAIN = [
         ),
     ),
     (
-        "Hard debiasing removes most stereotyped pairs and keeps the proper ones",
+        "Hard debiasing removes most stereotyped pairs and leaves as many proper ones",
         "abstract; section 8",
         (
             f"stereotypes {counts[CALLED]['as trained']} to {counts[CALLED]['hard']}, proper "
-            f"{counts[PROPER]['as trained']} to {counts[PROPER]['hard']}",
+            f"{counts[PROPER]['as trained']} to {counts[PROPER]['hard']}, "
+            f"{counts[KEPT]['hard']} of them the same pairs",
             word([own[10] == "holds", own[11] == "holds"]),
         ),
         NOTHING,
@@ -90,7 +91,7 @@ MAIN = [
     (
         "The embedding stays as useful",
         "abstract; section 8, table 1",
-        (claims["here"][13], own[13]),
+        (changes(hard_change, PAPER_TESTS), own[13]),
         (
             f"Google's family analogies {family.min():+.1f} and {family.max():+.1f}, every "
             f"other score within {new_changes.drop('Google, family', level=1).abs().max():.1f}",

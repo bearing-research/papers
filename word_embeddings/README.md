@@ -7,7 +7,7 @@ who is expected to do what, mostly along one direction, and the direction can be
 paper's measures and both its fixes, written out in NumPy, checked on its own embedding against
 the ratings it printed, and then tried on a second embedding and against random directions.
 
-The first run downloads 120 MB. The rest takes about two minutes on four cores.
+The first run downloads 120 MB. The rest takes about three minutes on four cores.
 
 ## What came out
 
@@ -20,6 +20,10 @@ The first run downloads 120 MB. The rest takes about two minutes on four cores.
 | Pairs printed in the appendix that come out here, before and after the fix | 148 and 148 | all |
 | Stereotypes among the 150 best pairs, before and after | 19% and 6% | 19% and 6% |
 | Change in the paper's three test scores | -0.4 to +0.1 | -0.3 to +0.1 |
+| Those scores before the fix | 62.3, 54.5 and 57.0 | 76.2, 68.8 and 75.0 |
+
+Why those scores are higher here is not known: the paper does not say how it counts questions with
+a word the embedding lacks, and neither of the two usual ways gives its numbers.
 
 - **The title's answer needs a rule.** *Homemaker* comes back only because the words in the
   question are ruled out. With any word allowed the answer is *computer programmer*. That such

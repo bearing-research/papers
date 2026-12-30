@@ -14,8 +14,9 @@ bias is left.
 
 **What came out**
 
-- The paper can be rebuilt almost to the digit. All 296 pairs of words printed in its appendix,
-  148 before the fix and 148 after, come out of this code.
+- Most of the paper can be rebuilt almost to the digit. All 296 pairs of words printed in its
+  appendix, 148 before the fix and 148 after, come out of this code. Its three test scores do
+  not: they are 14 to 18 points higher here, though the fix changes them as little.
 - The title's answer needs a rule. *Homemaker* comes back only because the words in the question
   are ruled out. Without that rule the answer is *computer programmer*, and 98% of occupations
   give themselves.
@@ -39,5 +40,5 @@ We found no earlier use of random directions to check the first of these, though
 
 Some words in the tables are stereotypes or rude. They are the embeddings' and the paper's.
 
-Press **Run All**. The first run downloads 120 MB. The rest takes about two minutes on four
+Press **Run All**. The first run downloads 120 MB. The rest takes about three minutes on four
 cores.
