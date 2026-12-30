@@ -243,15 +243,6 @@ pd.DataFrame(
 ).round(0)
 ```
 
-**Output**
-
-| reviews of | to learn from | to test on | different words | words in a review |
-| --- | --- | --- | --- | --- |
-| books | 1600 | 400 | 19406 | 79 |
-| DVDs | 1600 | 400 | 19284 | 75 |
-| electronics | 1600 | 400 | 10085 | 51 |
-| kitchen | 1600 | 400 | 8638 | 47 |
-
 ## Two models that show their reasons
 
 <sub>**kind** python</sub>
@@ -1367,8 +1358,8 @@ settled later. None of them makes a verdict better for the paper:
   the whole review where LIME has none, the first claim would hold in full.
 - Choosing between two models has a mark for books and one for DVDs. On books LIME's lead over
   greedy is 2 and 4 points, on DVDs 13 and 20. With 120 pairs of each kind, a lead is known to
-  within about 5 points either way, so the one on books may well be larger or nothing. From 15 seen on, greedy with
-  the submodular pick is ahead there.
+  within about 5 points either way, so the one on books may well be larger or nothing. From 15
+  seen on, greedy with the submodular pick is ahead there.
 - The two runs that are compared for sampling noise use reviews of at least 20 words, as in a
   shorter one ten words are half of it.
 
