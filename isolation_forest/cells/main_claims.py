@@ -1,7 +1,8 @@
 # @name The main claims, tested
 NOTHING = ("", "not tested")
 own = [*zip(claims["here"], claims["verdict"], strict=True)]
-over_tree = timed["scikit-learn's, s"] < timed["k-d tree, s"]
+# Timings wander, so only a fifth less time or better counts as faster.
+over_tree = timed["scikit-learn's, s"] <= 0.8 * timed["k-d tree, s"]
 others = clean_loss.drop(["Http", "ForestCover"])
 small_better, whole_better = (small_gain >= 0.01).sum(), (small_gain <= -0.01).sum()
 
@@ -21,7 +22,7 @@ MAIN = [
         "abstract, sections 4 to 6; its table 3",
         own[1],
         (
-            f"faster than a k-d tree on {over_tree.sum()} of {len(over_tree)} tables, both "
+            f"clearly faster than a k-d tree on {over_tree.sum()} of {len(over_tree)} tables, both "
             "scikit-learn's",
             word([over_tree.sum() >= 5]),
         ),

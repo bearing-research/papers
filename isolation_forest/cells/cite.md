@@ -1,7 +1,8 @@
 ## Use it
 
-- **Your own table.** `isolation(table, seed)` scores each row of an array of numbers. For large
-  tables use scikit-learn's `IsolationForest`, which gives almost the same scores.
+- **Your own table.** `isolation(table, seed)` scores each row of an array of numbers, with none
+  missing. For large tables use scikit-learn's `IsolationForest`, which gives almost the same
+  scores.
 - **Look at the top of the list, not at the area under the curve.** Check the first 50 rows by hand
   before you trust the rest.
 - **Try histograms first.** They are simpler, they say which column was odd, and here they come

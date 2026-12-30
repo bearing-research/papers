@@ -12,10 +12,10 @@ def same_spread(table):
     return (table - table.mean(axis=0)) / np.where(spread > 0, spread, 1)
 
 
-def distance(table, near=5, jobs=-1):
+def distance(table, near=5, jobs=-1, search="auto"):
     """The average distance to the five nearest other rows, as ORCA has it."""
-    search = NearestNeighbors(n_neighbors=near, n_jobs=jobs).fit(same_spread(table))
-    return search.kneighbors()[0].mean(axis=1)
+    model = NearestNeighbors(n_neighbors=near, n_jobs=jobs, algorithm=search)
+    return model.fit(same_spread(table)).kneighbors()[0].mean(axis=1)
 
 
 def density(table):

@@ -146,7 +146,9 @@ def grow(sample, draw, columns=None):
             continue
         chosen = draw.choice(varied)
         column[place] = chosen
-        cut[place] = draw.uniform(low[chosen], high[chosen])
+        # Above the smallest value, or no row would be left on the other side.
+        above = np.nextafter(low[chosen], high[chosen])
+        cut[place] = max(draw.uniform(low[chosen], high[chosen]), above)
         right = sample[rows, chosen] >= cut[place]
         todo += [
             (2 * place + 1, depth + 1, rows[~right]),
@@ -169,6 +171,8 @@ def isolation(table, seed, learn_from=None, rows=ROWS, trees=TREES, pick=None):
     as for any other. *learn_from* is what the trees are grown on, if not on the table itself, and
     *pick* says which columns a tree may use, given its sample."""
     learn_from = table if learn_from is None else learn_from
+    if not (np.isfinite(table).all() and np.isfinite(learn_from).all()):
+        raise ValueError("fill in or drop missing values first: a tree cannot cut them")
     draw = np.random.default_rng(seed)
     rows, total = min(rows, len(learn_from)), np.zeros(len(table))
     for _ in range(trees):
@@ -215,10 +219,10 @@ def same_spread(table):
     return (table - table.mean(axis=0)) / np.where(spread > 0, spread, 1)
 
 
-def distance(table, near=5, jobs=-1):
+def distance(table, near=5, jobs=-1, search="auto"):
     """The average distance to the five nearest other rows, as ORCA has it."""
-    search = NearestNeighbors(n_neighbors=near, n_jobs=jobs).fit(same_spread(table))
-    return search.kneighbors()[0].mean(axis=1)
+    model = NearestNeighbors(n_neighbors=near, n_jobs=jobs, algorithm=search)
+    return model.fit(same_spread(table)).kneighbors()[0].mean(axis=1)
 
 
 def density(table):
@@ -412,7 +416,7 @@ timed = pd.DataFrame(
             "isolation forest, s": seconds(lambda x=tables[name][0]: isolation(x, 0)),
             "scikit-learn's, s": seconds(lambda x=tables[name][0]: library(x, 0)),
             "every pair of rows, s": every_pair(tables[name][0]),
-            "k-d tree, s": seconds(lambda x=tables[name][0]: distance(x, jobs=1), 1),
+            "k-d tree, s": seconds(lambda x=tables[name][0]: distance(x, jobs=1, search="kd_tree")),
         }
         for name in large
     ]
@@ -424,13 +428,13 @@ timed.round(2).reset_index()
 
 | table | rows | isolation forest, s | scikit-learn's, s | every pair of rows, s | k-d tree, s |
 | --- | --- | --- | --- | --- | --- |
-| Http | 567498 | 6.06 | 3.03 | 2706 | 5.39 |
-| ForestCover | 286048 | 2.99 | 1.18 | 1093 | 9.16 |
-| Smtp | 95156 | 0.91 | 0.55 | 73.13 | 0.42 |
-| Shuttle | 49097 | 0.59 | 0.41 | 19.89 | 2.86 |
-| Mammography | 11183 | 0.28 | 0.15 | 0.82 | 0.12 |
+| Http | 567498 | 5.63 | 2.66 | 2696 | 4.83 |
+| ForestCover | 286048 | 2.77 | 1.05 | 868.4 | 5.01 |
+| Smtp | 95156 | 0.84 | 0.53 | 69.75 | 0.36 |
+| Shuttle | 49097 | 0.48 | 0.35 | 18.48 | 2.85 |
+| Mammography | 11183 | 0.25 | 0.15 | 0.79 | 0.11 |
 | Annthyroid | 7200 | 0.21 | 0.12 | 0.32 | 0.05 |
-| Satellite | 6435 | 0.34 | 0.13 | 0.81 | 0.07 |
+| Satellite | 6435 | 0.31 | 0.13 | 0.77 | 0.25 |
 
 ## How little it needs
 
@@ -1075,7 +1079,7 @@ claims
 | the paper says | here | verdict |
 | --- | --- | --- |
 | It finds anomalies better than ORCA on every table over 1,000 rows, than LOF on 7 of 8 and than a random forest on 4 of 4 | better than distance on 7 of 7, than LOF on 7 of 8, than a random forest on 2 of 3 | holds |
-| Its time grows in line with the rows, and is far below ORCA's: 16 seconds and 9,487 on Http | time grows as rows to the power 1.08; every pair of rows takes 1.5 to 447 times as long | holds |
+| Its time grows in line with the rows, and is far below ORCA's: 16 seconds and 9,487 on Http | time grows as rows to the power 1.06; every pair of rows takes 1.5 to 479 times as long | holds |
 | Few trees and small samples are enough: Http is at its best from 128 rows a tree, ForestCover from 512 | 500 trees, not 100: +0.001 on Satellite; from there on at most 0.008 below the best on Http and 0.035 on ForestCover | holds |
 | Small samples do better, since anomalies hide in a crowd: 0.91 with 128 rows a tree and 0.67 with all 4,096 | with all rows 0.57 (crowds 0.1 as wide as the cloud), 0.78 (crowds 0.3 as wide as the cloud), 0.89 (crowds 1 as wide as the cloud) | in part |
 | It handles 506 columns of noise if each tree picks columns by kurtosis; ORCA falls to about 0.5 | Mammography 0.86 to 0.85 (distance 0.69), Annthyroid 0.82 to 0.83 (distance 0.57) | in part |
@@ -1105,7 +1109,8 @@ paper, and what was settled later:
 # @name The main claims, tested
 NOTHING = ("", "not tested")
 own = [*zip(claims["here"], claims["verdict"], strict=True)]
-over_tree = timed["scikit-learn's, s"] < timed["k-d tree, s"]
+# Timings wander, so only a fifth less time or better counts as faster.
+over_tree = timed["scikit-learn's, s"] <= 0.8 * timed["k-d tree, s"]
 others = clean_loss.drop(["Http", "ForestCover"])
 small_better, whole_better = (small_gain >= 0.01).sum(), (small_gain <= -0.01).sum()
 
@@ -1125,7 +1130,7 @@ MAIN = [
         "abstract, sections 4 to 6; its table 3",
         own[1],
         (
-            f"faster than a k-d tree on {over_tree.sum()} of {len(over_tree)} tables, both "
+            f"clearly faster than a k-d tree on {over_tree.sum()} of {len(over_tree)} tables, both "
             "scikit-learn's",
             word([over_tree.sum() >= 5]),
         ),
@@ -1181,7 +1186,7 @@ main_claims
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
 | It finds anomalies better than methods that go by distance, density or a random forest | abstract; its table 3 | better than distance on 7 of 7, than LOF on 7 of 8, than a random forest on 2 of 3 | holds | 29 other tables: better than distance on 16, LOF on 20, histograms on 18 | holds |
-| It is fast: its time grows in line with the rows, with no search for neighbors | abstract, sections 4 to 6; its table 3 | time grows as rows to the power 1.08; every pair of rows takes 1.5 to 447 times as long | holds | faster than a k-d tree on 3 of 7 tables, both scikit-learn's | does not hold |
+| It is fast: its time grows in line with the rows, with no search for neighbors | abstract, sections 4 to 6; its table 3 | time grows as rows to the power 1.06; every pair of rows takes 1.5 to 479 times as long | holds | clearly faster than a k-d tree on 4 of 7 tables, both scikit-learn's | does not hold |
 | Few trees and small samples are enough | sections 1, 5.1 and 5.2; its figures 5 and 6 | 500 trees, not 100: +0.001 on Satellite; from there on at most 0.008 below the best on Http and 0.035 on ForestCover | holds |  | not tested |
 | Small samples do better than all the rows, since anomalies hide each other | sections 1 and 3; its figure 4 | with all rows 0.57 (crowds 0.1 as wide as the cloud), 0.78 (crowds 0.3 as wide as the cloud), 0.89 (crowds 1 as wide as the cloud) | in part | 32 real tables: small samples better on 5, all rows better on 11 | does not hold |
 | It handles hundreds of irrelevant columns, picking columns by kurtosis | section 5.3; its figure 7 | Mammography 0.86 to 0.85 (distance 0.69), Annthyroid 0.82 to 0.83 (distance 0.57) | in part | noise with long tails: Mammography 0.86 to 0.51, Annthyroid 0.82 to 0.74 | does not hold |
@@ -1189,8 +1194,9 @@ main_claims
 
 ## Use it
 
-- **Your own table.** `isolation(table, seed)` scores each row of an array of numbers. For large
-  tables use scikit-learn's `IsolationForest`, which gives almost the same scores.
+- **Your own table.** `isolation(table, seed)` scores each row of an array of numbers, with none
+  missing. For large tables use scikit-learn's `IsolationForest`, which gives almost the same
+  scores.
 - **Look at the top of the list, not at the area under the curve.** Check the first 50 rows by hand
   before you trust the rest.
 - **Try histograms first.** They are simpler, they say which column was odd, and here they come

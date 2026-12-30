@@ -45,7 +45,7 @@ timed = pd.DataFrame(
             "isolation forest, s": seconds(lambda x=tables[name][0]: isolation(x, 0)),
             "scikit-learn's, s": seconds(lambda x=tables[name][0]: library(x, 0)),
             "every pair of rows, s": every_pair(tables[name][0]),
-            "k-d tree, s": seconds(lambda x=tables[name][0]: distance(x, jobs=1), 1),
+            "k-d tree, s": seconds(lambda x=tables[name][0]: distance(x, jobs=1, search="kd_tree")),
         }
         for name in large
     ]

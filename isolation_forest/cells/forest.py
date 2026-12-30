@@ -35,7 +35,9 @@ def grow(sample, draw, columns=None):
             continue
         chosen = draw.choice(varied)
         column[place] = chosen
-        cut[place] = draw.uniform(low[chosen], high[chosen])
+        # Above the smallest value, or no row would be left on the other side.
+        above = np.nextafter(low[chosen], high[chosen])
+        cut[place] = max(draw.uniform(low[chosen], high[chosen]), above)
         right = sample[rows, chosen] >= cut[place]
         todo += [
             (2 * place + 1, depth + 1, rows[~right]),
@@ -58,6 +60,8 @@ def isolation(table, seed, learn_from=None, rows=ROWS, trees=TREES, pick=None):
     as for any other. *learn_from* is what the trees are grown on, if not on the table itself, and
     *pick* says which columns a tree may use, given its sample."""
     learn_from = table if learn_from is None else learn_from
+    if not (np.isfinite(table).all() and np.isfinite(learn_from).all()):
+        raise ValueError("fill in or drop missing values first: a tree cannot cut them")
     draw = np.random.default_rng(seed)
     rows, total = min(rows, len(learn_from)), np.zeros(len(table))
     for _ in range(trees):
