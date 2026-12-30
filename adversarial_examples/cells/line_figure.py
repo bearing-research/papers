@@ -18,7 +18,7 @@ for digit in range(10):
 ax.axvspan(-EPS, EPS, color="C1", alpha=0.12, lw=0)
 ax.text(
     -0.3,
-    path[70, test_y[one]] + 4,
+    path[70, test_y[one]] + 9,
     f"the right answer, {test_y[one]}",
     color="C0",
     ha="right",
