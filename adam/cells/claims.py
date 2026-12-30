@@ -72,9 +72,9 @@ claims = pd.DataFrame(
             ),
         ),
         (
-            "A network with dropout: Adam ends well below the other four methods",
-            costs_as(deep, *deep.index),
-            word(not at_most(0.05, cost, deep["Adam"]) for cost in deep.drop("Adam")),
+            "A network with dropout: Adam ends with the lowest cost of five methods",
+            f"after {LONG} passes, not its 200: {costs_as(deep, *deep.index)}",
+            word([at_most(0, deep["Adam"], deep.min())]),
         ),
         (
             "The settings it gives, 0.001 first of all, are good ones",

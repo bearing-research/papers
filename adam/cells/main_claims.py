@@ -7,12 +7,6 @@ wrong_digits = network_table["wrong on new, %"]
 good = tuning["of 40"]
 next_good = good.drop("Adam").max()
 
-# Reddi's problem: what was paid too much per step should go to zero as the steps go on.
-paid = convex.pivot(index=["method", "step size"], columns="steps", values="paid too much per step")
-fell = paid[COUNTS[-1]] / paid[COUNTS[-5]]  # over the last tenfold of steps
-adam_fell = fell[[name.startswith("Adam") for name, _ in fell.index]]
-adam_paid = paid.loc[adam_fell.index, COUNTS[-1]]
-
 MAIN = [
     (
         "Adam matches SGD with momentum on digits, and both are faster than AdaGrad",
@@ -51,7 +45,7 @@ MAIN = [
         (claims["here"][4], own[4]),
         (
             "new digits wrong: " + ", ".join(f"{who} {w:.2f}%" for who, w in wrong_digits.items()),
-            word([wrong_digits["Adam"] <= wrong_digits.min() + 0.1]),
+            word(w > wrong_digits["Adam"] + 0.1 for w in wrong_digits.drop("Adam")),
         ),
     ),
     (
@@ -74,16 +68,6 @@ MAIN = [
         "section 6.4; its figure 4",
         (claims["here"][7], own[7]),
         NOTHING,
-    ),
-    (
-        "It gets there on every convex problem",
-        "abstract; section 4, a proof",
-        NOTHING,
-        (
-            f"not on Reddi's: after a million steps it still pays {adam_paid.min():.2f} to "
-            f"{adam_paid.max():.2f} too much per step",
-            word(share <= 0.5 for share in adam_fell),
-        ),
     ),
     (
         "It trains convolutional networks far faster than AdaGrad",

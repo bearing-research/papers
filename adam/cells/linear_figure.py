@@ -13,7 +13,12 @@ def draw_linear(linear, table):
             some = table[(table["task"] == task) & (table["shrinking steps"] == shrink)]
             for best in some.to_dict("records"):
                 run = linear[(linear[keys] == [best[k] for k in keys]).all(axis=1)]
-                ax.plot(run["pass"], run["cost"], color=COLORS[best["who"]], label=best["who"])
+                ax.plot(
+                    run["pass"],
+                    run["cost"],
+                    color=COLORS.get(best["who"], "gray"),
+                    label=best["who"],
+                )
             how = "steps shrink as 1/√t" if shrink else "steps do not shrink"
             ax.set_title(f"{task.capitalize()}, {how}")
             ax.legend()

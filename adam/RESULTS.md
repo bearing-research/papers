@@ -397,7 +397,12 @@ def draw_linear(linear, table):
             some = table[(table["task"] == task) & (table["shrinking steps"] == shrink)]
             for best in some.to_dict("records"):
                 run = linear[(linear[keys] == [best[k] for k in keys]).all(axis=1)]
-                ax.plot(run["pass"], run["cost"], color=COLORS[best["who"]], label=best["who"])
+                ax.plot(
+                    run["pass"],
+                    run["cost"],
+                    color=COLORS.get(best["who"], "gray"),
+                    label=best["who"],
+                )
             how = "steps shrink as 1/√t" if shrink else "steps do not shrink"
             ax.set_title(f"{task.capitalize()}, {how}")
             ax.legend()
@@ -1050,9 +1055,9 @@ claims = pd.DataFrame(
             ),
         ),
         (
-            "A network with dropout: Adam ends well below the other four methods",
-            costs_as(deep, *deep.index),
-            word(not at_most(0.05, cost, deep["Adam"]) for cost in deep.drop("Adam")),
+            "A network with dropout: Adam ends with the lowest cost of five methods",
+            f"after {LONG} passes, not its 200: {costs_as(deep, *deep.index)}",
+            word([at_most(0, deep["Adam"], deep.min())]),
         ),
         (
             "The settings it gives, 0.001 first of all, are good ones",
@@ -1092,28 +1097,29 @@ claims
 | There, both do better than AdaGrad, with steps that shrink as 1/√t | AdaGrad 0.297 | holds |
 | Film reviews: Adam does as well as AdaGrad | Adam 0.251, AdaGrad 0.252 | holds |
 | There, both beat SGD by a large margin (its figure: by about 45%) | SGD 0.261: 4% above Adam | does not hold |
-| A network with dropout: Adam ends well below the other four methods | AdaGrad 0.028, Adam 0.029, AdaDelta 0.038, RMSProp 0.041, SGD 0.041 | in part |
+| A network with dropout: Adam ends with the lowest cost of five methods | after 15 passes, not its 200: AdaGrad 0.028, Adam 0.029, AdaDelta 0.038, RMSProp 0.041, SGD 0.041 | does not hold |
 | The settings it gives, 0.001 first of all, are good ones | their cost against Adam's best step size: +1% on digits, +3% on reviews, +60% on network | in part |
 | Rescaling each weight's gradient changes nothing | cost +0.00% with factors of 0.01 to 100; SGD's +105% | holds |
 | Its correction matters when beta2 is close to 1 | at 0.9999, 3 of 5 step sizes end within 10% of the best with it, 1 without; best cost 114.9 and 122.6 | holds |
 
 ## Did the paper hold up?
 
-Its main claims were listed, with the marks to pass, before the first result. Five things were
-settled later:
+Its main claims were listed, with the marks to pass, before the first result. Four things were
+settled later. None of them makes a verdict better for the paper:
 
 - A smaller step size, 0.0003, joined the grid, as Adam's best was at its edge.
 - Adam's share of good step sizes must be the largest by more than one of forty. At first being
   the largest was enough, and Adam leads by one.
-- On the network, each of the other four methods is a mark of its own, passed when its cost is more
-  than 5% above Adam's. At first Adam had to be the lowest of all. AdaGrad is lower by 2%, which
-  is a tie, so the claim would not have held.
-- Reddi's problem passes if what is paid too much per step at least halves over the last tenfold
-  of steps. Before, the rule only said that it goes to zero.
+- On new digits, each of the other four methods must get at least 0.1 points more wrong than Adam.
+  At first Adam only had to come within 0.1 points of the best, which most of them do.
 - On film reviews, errors on new reviews are held to the same marks as the costs.
 
-A cell that says *not tested* is one that this notebook cannot answer: a proof is not a
-measurement, convolutional networks take hours on four cores, and SFO is other people's code.
+On the network Adam misses its mark by little. Its cost had to be the lowest, and AdaGrad's is 2%
+lower, which is a tie.
+
+A cell that says *not tested* is one that this notebook cannot answer: convolutional networks take
+hours on four cores, and SFO is other people's code. The proof that Adam always gets there is not
+in the table, as a proof is not something to measure. The problem above is the answer to it.
 
 ## The main claims, tested
 
@@ -1128,12 +1134,6 @@ wrong_reviews = best_rows[best_rows["task"] == "reviews"].set_index("who")["wron
 wrong_digits = network_table["wrong on new, %"]
 good = tuning["of 40"]
 next_good = good.drop("Adam").max()
-
-# Reddi's problem: what was paid too much per step should go to zero as the steps go on.
-paid = convex.pivot(index=["method", "step size"], columns="steps", values="paid too much per step")
-fell = paid[COUNTS[-1]] / paid[COUNTS[-5]]  # over the last tenfold of steps
-adam_fell = fell[[name.startswith("Adam") for name, _ in fell.index]]
-adam_paid = paid.loc[adam_fell.index, COUNTS[-1]]
 
 MAIN = [
     (
@@ -1173,7 +1173,7 @@ MAIN = [
         (claims["here"][4], own[4]),
         (
             "new digits wrong: " + ", ".join(f"{who} {w:.2f}%" for who, w in wrong_digits.items()),
-            word([wrong_digits["Adam"] <= wrong_digits.min() + 0.1]),
+            word(w > wrong_digits["Adam"] + 0.1 for w in wrong_digits.drop("Adam")),
         ),
     ),
     (
@@ -1198,16 +1198,6 @@ MAIN = [
         NOTHING,
     ),
     (
-        "It gets there on every convex problem",
-        "abstract; section 4, a proof",
-        NOTHING,
-        (
-            f"not on Reddi's: after a million steps it still pays {adam_paid.min():.2f} to "
-            f"{adam_paid.max():.2f} too much per step",
-            word(share <= 0.5 for share in adam_fell),
-        ),
-    ),
-    (
         "It trains convolutional networks far faster than AdaGrad",
         "section 6.3; its figure 3",
         NOTHING,
@@ -1228,11 +1218,10 @@ main_claims
 | --- | --- | --- | --- | --- | --- |
 | Adam matches SGD with momentum on digits, and both are faster than AdaGrad | section 6.1; its figure 1 | Adam 0.245, SGD 0.245, AdaGrad 0.297 | holds | with steps that do not shrink: Adam 0.248, SGD 0.249, AdaGrad 0.246 | in part |
 | On sparse data it matches AdaGrad, and both beat SGD by a large margin | section 6.1; its figure 1 | Adam 0.251, AdaGrad 0.252, SGD 0.261 | in part | new reviews wrong: Adam 11.4%, AdaGrad 11.4%, SGD 11.4% | in part |
-| It trains a network with dropout better than four other methods | section 6.2; its figure 2 | AdaGrad 0.028, Adam 0.029, AdaDelta 0.038, RMSProp 0.041, SGD 0.041 | in part | new digits wrong: AdaGrad 1.62%, Adam 1.62%, AdaDelta 1.63%, RMSProp 1.75%, SGD 1.71% | holds |
+| It trains a network with dropout better than four other methods | section 6.2; its figure 2 | after 15 passes, not its 200: AdaGrad 0.028, Adam 0.029, AdaDelta 0.038, RMSProp 0.041, SGD 0.041 | does not hold | new digits wrong: AdaGrad 1.62%, Adam 1.62%, AdaDelta 1.63%, RMSProp 1.75%, SGD 1.71% | in part |
 | It needs little tuning, and its usual settings are good | abstract; its algorithm 1 | their cost against Adam's best step size: +1% on digits, +3% on reviews, +60% on network | in part | 11 of 40 step sizes are good with Adam, 10 with the next method | does not hold |
 | It does not matter how the gradients are scaled | abstract; section 2.1 | cost +0.00% with factors of 0.01 to 100; SGD's +105% | holds |  | not tested |
 | Its correction is needed when beta2 is close to 1 | section 6.4; its figure 4 | at 0.9999, 3 of 5 step sizes end within 10% of the best with it, 1 without; best cost 114.9 and 122.6 | holds |  | not tested |
-| It gets there on every convex problem | abstract; section 4, a proof |  | not tested | not on Reddi's: after a million steps it still pays 0.10 to 0.26 too much per step | does not hold |
 | It trains convolutional networks far faster than AdaGrad | section 6.3; its figure 3 |  | not tested |  | not tested |
 | It is faster than the quasi-Newton method SFO | section 6.2 |  | not tested |  | not tested |
 

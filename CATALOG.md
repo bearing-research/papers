@@ -99,6 +99,9 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Mostly held up
 
-- [Adam: A Method for Stochastic Optimization](adam/), 6 of 9 main claims tested: 3 hold, 3 hold in part
 - [On Calibration of Modern Neural Networks](network_calibration/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 3 of 5 main claims tested: 2 hold, 1 holds in part
+
+### Mixed
+
+- [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
