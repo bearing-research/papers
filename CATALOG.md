@@ -10,6 +10,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
+- [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 
 ### ICML
 
@@ -53,6 +54,11 @@ change a paper's `paper.toml` or its notebook instead.
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
+- [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+
+### Optimization
+
+- [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 
 ### Uncertainty
 
@@ -76,6 +82,10 @@ change a paper's `paper.toml` or its notebook instead.
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 
+### 2015
+
+- [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+
 ## By how they held up
 
 [SCORING.md](SCORING.md) says what each word means.
@@ -91,3 +101,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [On Calibration of Modern Neural Networks](network_calibration/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 3 of 5 main claims tested: 2 hold, 1 holds in part
+
+### Mixed
+
+- [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold

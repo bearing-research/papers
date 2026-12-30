@@ -1,0 +1,9 @@
+title = "Adam: A Method for Stochastic Optimization"
+authors = ["Diederik P. Kingma", "Jimmy Ba"]
+venue = "ICLR"
+year = 2015
+link = "https://arxiv.org/abs/1412.6980"
+topics = ["Neural networks", "Optimization"]
+finding = "Adam matches the best method on each test. But AdaGrad falls behind it on digits only because its steps are shrunk twice, and a well-tuned SGD is 4% behind on film reviews, not 45%."
+download = "53 MB"
+time = "about 26 minutes"
