@@ -2,17 +2,19 @@
 ALONG = np.linspace(0, 0.5, 21)  # The attack's sizes looked at; 0.25 is the eleventh.
 
 
+def straightness(path):
+    """How well a straight line fits each of the ten scores, on average: 1 is perfectly."""
+    off = path - path.mean(axis=0)
+    at = np.linspace(-1, 1, len(path))[:, None, None]
+    line = at * (off * at).sum(axis=0) / (at**2).sum()
+    return float((1 - ((off - line) ** 2).sum(axis=0) / (off**2).sum(axis=0)).mean())
+
+
 def line_test(network, x, y):
     score, seen = scores(network, x)
-    _, slope = slopes(network, seen, miss(score, y))
+    _, slope = slopes(network, seen, push(score, y))
     way = np.sign(slope)
     path = np.stack([scores(network, x + np.float32(eps) * way)[0] for eps in ALONG])
-
-    # How well a straight line fits each of the ten scores up to 0.25.
-    first = path[:11] - path[:11].mean(axis=0)
-    at = (ALONG[:11] - ALONG[:11].mean())[:, None, None]
-    line = at * (first * at).sum(axis=0) / (at**2).sum()
-    straight = 1 - ((first - line) ** 2).sum(axis=0) / (first**2).sum(axis=0)
 
     # Of the digits first right and wrong at 0.25, those wrong at every size from there to 0.5.
     wrong = path.argmax(axis=2) != y
@@ -30,7 +32,8 @@ def line_test(network, x, y):
     after = scores(network, x + np.float32(EPS) * np.sign(slope))[0]
     rise = (after[rows, rival] - after[rows, y]) - (score[rows, rival] - score[rows, y])
     return {
-        "R squared of a line": float(straight.mean()),
+        "R squared of a line": straightness(path[:11]),
+        "R squared of a line, 0.25 to 0.5": straightness(path[10:]),
         "still wrong up to 0.5, %": float(wrong[10:, caught].all(axis=0).mean() * 100),
         "rise, share of the foretold": float(np.median(rise / (EPS * np.abs(slope).sum(axis=1)))),
     }

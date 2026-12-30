@@ -12,21 +12,22 @@ wrong](results/1.png)
 
 ## What came out
 
-Averages of five networks, on new digits.
+Averages of five networks, on new digits. Where several ways to train are compared, of three.
 
 | Network | Plain digits, wrong | Attacked in one step | Attacked in forty small steps *(not in the paper)* |
 |---|---|---|---|
-| Trained with dropout | 1.27% | 96.9% | 100% |
-| **Trained on attacks too** | 1.18% | 24.2% | 97.5% |
+| Trained with dropout | 1.24% | 100% | 100% |
+| **Trained on attacks too** | 1.15% | 12.8% | 99.7% |
 
-- **The attack holds.** The paper has 89.4% wrong, here it is 96.9%, and the network is 97% sure of
-  those answers. The same pictures fool softmax, which had no part in making them, 92% of the time.
+- **The attack holds.** The paper has 89.4% wrong, here it is every digit, and the network is 94%
+  sure of those answers. The same pictures fool softmax, which had no part in making them, every
+  time. It gives the same wrong answer less often than in the paper, 58% of the time and not 85%.
 - **The defence holds, and is thin.** Training on attacks lowers both errors, as in the paper. Small
   steps get past it, as [Madry and others](https://arxiv.org/abs/1706.06083) showed in 2017. On
-  pictures of clothes it also costs accuracy: 11.3 to 13.0% wrong.
+  pictures of clothes it also costs accuracy: 11.3 to 13.6% wrong.
 - **The reason holds in part.** The paper blames straight lines in many dimensions. Here the scores
-  bend most right at the picture, and networks for a sixteenth of the pixels are not much harder to
-  fool, or even easier.
+  bend near the picture more than further out, and with a sixteenth of the pixels softmax is only a
+  little harder to fool, and the maxout network easier.
 - **The network that is unsure when fooled can be made sure.** Within the same distance of a digit,
   there are wrong answers that the paper's RBF network is 48% sure of on average.
 

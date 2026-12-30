@@ -126,7 +126,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Mostly held up
 
-- [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 9 hold, 1 holds in part
+- [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 8 hold, 2 hold in part
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
 - [On Calibration of Modern Neural Networks](network_calibration/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 3 of 5 main claims tested: 2 hold, 1 holds in part

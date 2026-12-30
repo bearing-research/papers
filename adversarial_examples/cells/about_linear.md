@@ -5,5 +5,5 @@ opposite. A straight line in 784 directions is enough: push every pixel a little
 the 784 small changes add up to a large one.
 
 If so, a network's scores should change along the attack's line as straight lines do, and a wrong
-answer should stay wrong further along. Three measures of that, and logistic regression on 3s and
+answer should stay wrong further along. Four measures of that, and logistic regression on 3s and
 7s, for which the attack is exact.

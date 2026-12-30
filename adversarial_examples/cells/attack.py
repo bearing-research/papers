@@ -2,11 +2,18 @@
 EPS = 0.25
 
 
+def push(score, answers):
+    """*miss* in the size that suits single precision. Where a network is very sure every slope is
+    tiny, but the attack asks only for signs."""
+    back = miss(score.astype("f8"), answers)
+    return (back / np.abs(back).max(axis=1, keepdims=True)).astype("f4")
+
+
 def fast_sign(network, pictures, answers, eps=EPS):
     """The fast gradient sign method: every pixel moves by *eps*, up or down, whichever way
     makes the loss larger."""
     score, seen = scores(network, pictures)
-    _, slope = slopes(network, seen, miss(score, answers))
+    _, slope = slopes(network, seen, push(score, answers))
     return pictures + np.float32(eps) * np.sign(slope)
 
 

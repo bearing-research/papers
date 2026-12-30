@@ -1,6 +1,6 @@
 # @name The same digits in fewer pixels
 # @timeout 1800
-GRID = np.arange(0.005, 0.8, 0.005)
+GRID = np.geomspace(0.001, 0.8, 500)  # Each size is 1.3% more than the last.
 
 
 def coarser(x, side):
@@ -21,9 +21,10 @@ def smallest_that_fools(network, x, y):
     return needed
 
 
-def at_side(name, side, trial, parts):
+def at_side(name, side, trial, parts, network):
     (x, y), (seen_x, seen_y) = parts["train"], parts["test"]
-    network = train([] if name == "softmax" else MAXOUT, coarser(x, side), y, trial)
+    if network is None:
+        network = train([] if name == "softmax" else MAXOUT, coarser(x, side), y, trial)
     x, y = ink(coarser(seen_x[:2000], side)), seen_y[:2000]
     return {
         "model": name,
@@ -34,9 +35,15 @@ def at_side(name, side, trial, parts):
     }
 
 
-jobs = [("softmax", side, trial) for side in (7, 14, 28) for trial in range(5)]
-jobs += [("maxout", side, trial) for side in (7, 14, 28) for trial in range(1)]
-by_pixels = average(
-    side_by_side(at_side, [(*job, pictures["digits"]) for job in jobs]), ["model", "pixels"]
-)
-by_pixels.round(3).reset_index()
+# At 28 by 28 these are networks trained above.
+jobs = [
+    (name, side, trial, pictures["digits"], whole if side == 28 else None)
+    for name, trained_before in (
+        ("softmax", networks["softmax"]),
+        ("maxout", networks["dropout alone"][:3]),
+    )
+    for side in (7, 14, 28)
+    for trial, whole in enumerate(trained_before)
+]
+by_pixels = average(side_by_side(at_side, jobs), ["model", "pixels"])
+by_pixels.round(4).reset_index()

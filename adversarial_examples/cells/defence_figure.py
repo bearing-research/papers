@@ -24,6 +24,6 @@ for i, (ax, kind) in enumerate(zip(axes, drawn, strict=True)):
     ax.set_title(kind)
     ax.set_xlabel("how far every pixel may move")
 axes[0].set_ylabel("wrong, %")
-axes[1].legend(loc="upper left")
+axes[0].legend(loc="lower right")
 fig.tight_layout()
 fig

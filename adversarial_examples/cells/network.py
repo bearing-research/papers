@@ -41,7 +41,7 @@ def scores(network, pictures, draw=None):
 
 def slopes(network, seen, back, to_pixels=True):
     """Backpropagation: from how the loss changes with the scores to how it changes with each
-    weight, each offset and, last, if wanted, each pixel."""
+    weight, each offset and, last, if wanted, each pixel, the ones dropout left out as well."""
     found = []
     for (weight, _), (value, mask, winner) in zip(network[::-1], seen[::-1], strict=True):
         if winner is not None:
@@ -49,12 +49,11 @@ def slopes(network, seen, back, to_pixels=True):
             np.put_along_axis(wide, winner, back[:, :, None], 2)
             back = wide.reshape(len(back), -1)
         found.append((value.T @ back, back.sum(axis=0)))
-        if len(found) == len(network) and not to_pixels:
-            break
+        if len(found) == len(network):
+            return found[::-1], back @ weight.T if to_pixels else None
         back = back @ weight.T
         if mask is not None:
             back *= mask
-    return found[::-1], back
 
 
 def chances(score):
@@ -64,7 +63,10 @@ def chances(score):
 
 
 def miss(score, answers):
-    """How the loss, minus the log of the right answer's probability, changes with each score."""
-    back = chances(score)
-    back[np.arange(len(answers)), answers] -= 1
+    """How the loss, minus the log of the right answer's probability, changes with each score. For
+    the right answer that is its probability less 1, but a probability near 1 is rounded to 1. The
+    others' sum says the same and is not lost."""
+    back, rows = chances(score), np.arange(len(answers))
+    back[rows, answers] = 0
+    back[rows, answers] = -back.sum(axis=1)
     return back

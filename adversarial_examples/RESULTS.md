@@ -14,24 +14,25 @@ pictures, and whether the paper's reason is right.
 
 **What came out**
 
-- The attack works as the paper says. A network that gets 1.27% of new digits wrong gets 96.9%
-  wrong when attacked, and is 97% sure of those answers. The same pictures fool other networks too,
-  92% of the time a softmax classifier that had no part in making them.
-- Training on attacked digits helps on plain digits, 1.27 to 1.18% wrong, and brings the attack down
-  to 24%. Noise of the same size does neither.
+- The attack works even better than the paper says. A network that gets 1.24% of new digits wrong
+  gets every one wrong when attacked, and is 94% sure of those answers. The same pictures fool
+  others that had no part in making them. A softmax classifier gets them all wrong too, but with the
+  same wrong answer 58% of the time, where the paper has 85%.
+- Training on attacked digits helps on plain digits, 1.24 to 1.15% wrong, and brings the attack down
+  to 13%. Noise of the same size does neither.
 - That safety is thin. Take forty small steps in place of one large one, no further from the
-  picture, and the trained network gets 97% wrong.
+  picture, and the trained network gets 99.7% wrong.
   [Madry and others (2017)](https://arxiv.org/abs/1706.06083) showed this, and that training on the
   small steps holds up better.
 - The reason holds only in part. Along the attack's line the wrong answers do stay wrong, but the
-  scores bend most right at the picture, where the paper needs them straight. And many pixels are
-  not what it takes: with a sixteenth of them softmax is hardly harder to fool, and the maxout
-  network is easier to fool.
+  scores bend near the picture, where the paper needs them straight, more than further out. And many
+  pixels are not what it takes. With a sixteenth of them, fooling softmax takes a change only 1.4
+  times as large, and fooling the maxout network one a third as large.
 - The paper's one network that resists, because it is unsure when fooled, can be made sure. Within
   the same distance there are wrong answers it is 48% sure of on average, not 0%.
-- On pictures of clothes, training on attacks costs accuracy: 11.3 to 13.0% wrong.
+- On pictures of clothes, training on attacks costs accuracy: 11.3 to 13.6% wrong.
 - On these digits a ruler defends better than the training does. Round every pixel to ink or no ink,
-  and the one-step attack drops from 97 to 12%.
+  and the one-step attack drops from 100 to 12%.
   [Xu and others (2017)](https://arxiv.org/abs/1704.01155) proposed this.
 
 Not tested: convolutional networks on photos, the paper's panda among them.
@@ -151,7 +152,7 @@ def scores(network, pictures, draw=None):
 
 def slopes(network, seen, back, to_pixels=True):
     """Backpropagation: from how the loss changes with the scores to how it changes with each
-    weight, each offset and, last, if wanted, each pixel."""
+    weight, each offset and, last, if wanted, each pixel, the ones dropout left out as well."""
     found = []
     for (weight, _), (value, mask, winner) in zip(network[::-1], seen[::-1], strict=True):
         if winner is not None:
@@ -159,12 +160,11 @@ def slopes(network, seen, back, to_pixels=True):
             np.put_along_axis(wide, winner, back[:, :, None], 2)
             back = wide.reshape(len(back), -1)
         found.append((value.T @ back, back.sum(axis=0)))
-        if len(found) == len(network) and not to_pixels:
-            break
+        if len(found) == len(network):
+            return found[::-1], back @ weight.T if to_pixels else None
         back = back @ weight.T
         if mask is not None:
             back *= mask
-    return found[::-1], back
 
 
 def chances(score):
@@ -174,9 +174,12 @@ def chances(score):
 
 
 def miss(score, answers):
-    """How the loss, minus the log of the right answer's probability, changes with each score."""
-    back = chances(score)
-    back[np.arange(len(answers)), answers] -= 1
+    """How the loss, minus the log of the right answer's probability, changes with each score. For
+    the right answer that is its probability less 1, but a probability near 1 is rounded to 1. The
+    others' sum says the same and is not lost."""
+    back, rows = chances(score), np.arange(len(answers))
+    back[rows, answers] = 0
+    back[rows, answers] = -back.sum(axis=1)
     return back
 ```
 
@@ -185,6 +188,10 @@ def miss(score, answers):
 Move every pixel by the same small amount, up or down, whichever way makes the loss larger. That is
 the *fast gradient sign method*: one pass through the network and one back. Pixels go from 0 to 1,
 and the paper moves them by 0.25. These digits are ink or no ink, so they stay easy to read.
+
+There is a trap in writing it. Where a network is very sure, the slope is so small that ordinary
+single precision rounds part of it away, and the attack looks weaker than it is. The last column of
+the table below shows how much.
 
 Training against it is as short. Attack each picture with the network as it is now, and train half
 on the picture and half on the attacked one.
@@ -198,11 +205,18 @@ on the picture and half on the attacked one.
 EPS = 0.25
 
 
+def push(score, answers):
+    """*miss* in the size that suits single precision. Where a network is very sure every slope is
+    tiny, but the attack asks only for signs."""
+    back = miss(score.astype("f8"), answers)
+    return (back / np.abs(back).max(axis=1, keepdims=True)).astype("f4")
+
+
 def fast_sign(network, pictures, answers, eps=EPS):
     """The fast gradient sign method: every pixel moves by *eps*, up or down, whichever way
     makes the loss larger."""
     score, seen = scores(network, pictures)
-    _, slope = slopes(network, seen, miss(score, answers))
+    _, slope = slopes(network, seen, push(score, answers))
     return pictures + np.float32(eps) * np.sign(slope)
 
 
@@ -387,15 +401,33 @@ attacked = average(
     ],
     "model",
 )
+
+
+def rounded_sign(network, x, y):
+    """The same attack with the slope as it is often written, the right answer's probability less
+    1, in single precision."""
+    score, seen = scores(network, x)
+    back = chances(score)
+    back[np.arange(len(y)), y] -= 1
+    return x + np.float32(EPS) * np.sign(slopes(network, seen, back)[1])
+
+
+by_rounding = {
+    "maxout": np.mean([fooled(n, rounded_sign(n, test_x, test_y), test_y)[0] for n in maxouts]),
+    "softmax": np.mean(
+        [fooled(n, rounded_sign(n, test_x, test_y), test_y)[0] for n in networks["softmax"]]
+    ),
+}
+attacked["with the slope rounded, %"] = attacked.index.map(by_rounding)
 attacked.round(2).reset_index()
 ```
 
 **Output**
 
-| model | wrong, % | wrong when attacked, % | sure of the wrong answer, % |
-| --- | --- | --- | --- |
-| softmax | 7.24 | 99.98 | 96.67 |
-| maxout | 1.27 | 96.91 | 97.23 |
+| model | wrong, % | wrong when attacked, % | sure of the wrong answer, % | with the slope rounded, % |
+| --- | --- | --- | --- | --- |
+| softmax | 7.24 | 100 | 96.67 | 99.98 |
+| maxout | 1.24 | 100 | 94.32 | 97.33 |
 
 ## What the network sees
 
@@ -433,7 +465,7 @@ opposite. A straight line in 784 directions is enough: push every pixel a little
 the 784 small changes add up to a large one.
 
 If so, a network's scores should change along the attack's line as straight lines do, and a wrong
-answer should stay wrong further along. Three measures of that, and logistic regression on 3s and
+answer should stay wrong further along. Four measures of that, and logistic regression on 3s and
 7s, for which the attack is exact.
 
 ## How straight the network is
@@ -445,17 +477,19 @@ answer should stay wrong further along. Three measures of that, and logistic reg
 ALONG = np.linspace(0, 0.5, 21)  # The attack's sizes looked at; 0.25 is the eleventh.
 
 
+def straightness(path):
+    """How well a straight line fits each of the ten scores, on average: 1 is perfectly."""
+    off = path - path.mean(axis=0)
+    at = np.linspace(-1, 1, len(path))[:, None, None]
+    line = at * (off * at).sum(axis=0) / (at**2).sum()
+    return float((1 - ((off - line) ** 2).sum(axis=0) / (off**2).sum(axis=0)).mean())
+
+
 def line_test(network, x, y):
     score, seen = scores(network, x)
-    _, slope = slopes(network, seen, miss(score, y))
+    _, slope = slopes(network, seen, push(score, y))
     way = np.sign(slope)
     path = np.stack([scores(network, x + np.float32(eps) * way)[0] for eps in ALONG])
-
-    # How well a straight line fits each of the ten scores up to 0.25.
-    first = path[:11] - path[:11].mean(axis=0)
-    at = (ALONG[:11] - ALONG[:11].mean())[:, None, None]
-    line = at * (first * at).sum(axis=0) / (at**2).sum()
-    straight = 1 - ((first - line) ** 2).sum(axis=0) / (first**2).sum(axis=0)
 
     # Of the digits first right and wrong at 0.25, those wrong at every size from there to 0.5.
     wrong = path.argmax(axis=2) != y
@@ -473,7 +507,8 @@ def line_test(network, x, y):
     after = scores(network, x + np.float32(EPS) * np.sign(slope))[0]
     rise = (after[rows, rival] - after[rows, y]) - (score[rows, rival] - score[rows, y])
     return {
-        "R squared of a line": float(straight.mean()),
+        "R squared of a line": straightness(path[:11]),
+        "R squared of a line, 0.25 to 0.5": straightness(path[10:]),
         "still wrong up to 0.5, %": float(wrong[10:, caught].all(axis=0).mean() * 100),
         "rise, share of the foretold": float(np.median(rise / (EPS * np.abs(slope).sum(axis=1)))),
     }
@@ -500,9 +535,10 @@ straight.mean().round(3).to_frame("average of five networks").rename_axis("measu
 
 | measure | average of five networks |
 | --- | --- |
-| R squared of a line | 0.869 |
-| still wrong up to 0.5, % | 99.93 |
-| rise, share of the foretold | 0.55 |
+| R squared of a line | 0.798 |
+| R squared of a line, 0.25 to 0.5 | 0.942 |
+| still wrong up to 0.5, % | 100 |
+| rise, share of the foretold | 0.549 |
 
 ## Ten scores on the attack's line
 
@@ -513,7 +549,7 @@ straight.mean().round(3).to_frame("average of five networks").rename_axis("measu
 plt.style.use("strata")
 one = some[1]
 score, seen = scores(shown, test_x[[one]])
-_, slope = slopes(shown, seen, miss(score, test_y[[one]]))
+_, slope = slopes(shown, seen, push(score, test_y[[one]]))
 sizes = np.linspace(-1, 1, 201)
 path = scores(shown, test_x[[one]] + sizes[:, None].astype("f4") * np.sign(slope))[0]
 fig, ax = plt.subplots(figsize=(8, 4.4))
@@ -527,7 +563,13 @@ for digit in range(10):
         zorder=2 + right,
     )
 ax.axvspan(-EPS, EPS, color="C1", alpha=0.12, lw=0)
-ax.text(-0.98, path[2, test_y[one]] - 22, f"the right answer, {test_y[one]}", color="C0", va="top")
+ax.text(
+    -0.3,
+    path[70, test_y[one]] + 4,
+    f"the right answer, {test_y[one]}",
+    color="C0",
+    ha="right",
+)
 ax.set_xlabel("how far every pixel is moved (shaded: up to 0.25)")
 ax.set_ylabel("score of each answer")
 fig.tight_layout()
@@ -555,7 +597,7 @@ a coarser picture also loses detail, and the networks get more of them wrong to 
 ```python
 # @name The same digits in fewer pixels
 # @timeout 1800
-GRID = np.arange(0.005, 0.8, 0.005)
+GRID = np.geomspace(0.001, 0.8, 500)  # Each size is 1.3% more than the last.
 
 
 def coarser(x, side):
@@ -576,9 +618,10 @@ def smallest_that_fools(network, x, y):
     return needed
 
 
-def at_side(name, side, trial, parts):
+def at_side(name, side, trial, parts, network):
     (x, y), (seen_x, seen_y) = parts["train"], parts["test"]
-    network = train([] if name == "softmax" else MAXOUT, coarser(x, side), y, trial)
+    if network is None:
+        network = train([] if name == "softmax" else MAXOUT, coarser(x, side), y, trial)
     x, y = ink(coarser(seen_x[:2000], side)), seen_y[:2000]
     return {
         "model": name,
@@ -589,24 +632,30 @@ def at_side(name, side, trial, parts):
     }
 
 
-jobs = [("softmax", side, trial) for side in (7, 14, 28) for trial in range(5)]
-jobs += [("maxout", side, trial) for side in (7, 14, 28) for trial in range(1)]
-by_pixels = average(
-    side_by_side(at_side, [(*job, pictures["digits"]) for job in jobs]), ["model", "pixels"]
-)
-by_pixels.round(3).reset_index()
+# At 28 by 28 these are networks trained above.
+jobs = [
+    (name, side, trial, pictures["digits"], whole if side == 28 else None)
+    for name, trained_before in (
+        ("softmax", networks["softmax"]),
+        ("maxout", networks["dropout alone"][:3]),
+    )
+    for side in (7, 14, 28)
+    for trial, whole in enumerate(trained_before)
+]
+by_pixels = average(side_by_side(at_side, jobs), ["model", "pixels"])
+by_pixels.round(4).reset_index()
 ```
 
 **Output**
 
 | model | pixels | wrong, % | middle smallest eps | wrong when attacked, % |
 | --- | --- | --- | --- | --- |
-| softmax | 49 | 14.78 | 0.03 | 100 |
-| softmax | 196 | 10.9 | 0.035 | 100 |
-| softmax | 784 | 9.3 | 0.025 | 100 |
-| maxout | 49 | 5.35 | 0.015 | 100 |
-| maxout | 196 | 2.85 | 0.035 | 99 |
-| maxout | 784 | 2.1 | 0.045 | 97.55 |
+| softmax | 49 | 14.78 | 0.0296 | 100 |
+| softmax | 196 | 10.9 | 0.0304 | 100 |
+| softmax | 784 | 9.3 | 0.0215 | 100 |
+| maxout | 49 | 5.7 | 0.0145 | 100 |
+| maxout | 196 | 2.75 | 0.0328 | 100 |
+| maxout | 784 | 1.883 | 0.0418 | 100 |
 
 ## A network that is sure only near what it knows
 
@@ -801,10 +850,10 @@ transfer.round(1).reset_index()
 
 | asked | wrong, % | the same wrong answer, % | if shuffled, % |
 | --- | --- | --- | --- |
-| another maxout network | 95.7 | 90.8 | 26.6 |
-| softmax | 92.2 | 75.5 | 27.6 |
-| RBF network | 45.2 | 33.9 | 15.3 |
-| softmax, other half of the data | 91.1 | 62.5 | 20.9 |
+| another maxout network | 100 | 81.7 | 25 |
+| softmax | 100 | 58 | 21.1 |
+| RBF network | 54.5 | 25 | 11.7 |
+| softmax, other half of the data | 99.8 | 56.1 | 19.4 |
 
 ## Training against it
 
@@ -869,15 +918,15 @@ defence.round(2).reset_index()
 
 | rounds | network | wrong, % | attacked, % | sure of the wrong answer, % | attacked through another, % | attacked in 40 steps, % |
 | --- | --- | --- | --- | --- | --- | --- |
-| 40 | dropout alone | 1.27 | 96.91 | 97.23 | 95.86 | 99.99 |
-| 40 | trained on attacks | 1.18 | 24.24 | 72.92 | 28.14 | 97.46 |
-| 20 | dropout alone | 1.44 | 97.05 | 94.84 | 96.27 | 99.99 |
-| 20 | trained on attacks | 1.37 | 28.72 | 70.4 | 33.52 | 97.35 |
-| 20 | noise, random signs | 1.52 | 94.65 | 84.61 | 82.95 | 99.98 |
-| 20 | noise, uniform | 1.44 | 95.88 | 89.31 | 88.21 | 99.95 |
-| 20 | small L1 decay | 1.88 | 98.32 | 82.82 | 81.39 | 99.82 |
-| 20 | softmax | 7.24 | 99.98 | 96.67 | 94.96 | 100 |
-| 20 | softmax, trained on attacks | 19.68 | 84.35 | 38.24 | 51.59 | 90.16 |
+| 40 | dropout alone | 1.24 | 100 | 94.32 | 100 | 100 |
+| 40 | trained on attacks | 1.15 | 12.85 | 66.94 | 25.47 | 99.74 |
+| 20 | dropout alone | 1.42 | 100 | 93.09 | 100 | 100 |
+| 20 | trained on attacks | 1.36 | 13.72 | 63.79 | 29.09 | 99.62 |
+| 20 | noise, random signs | 1.56 | 99.98 | 83.47 | 96.52 | 100 |
+| 20 | noise, uniform | 1.41 | 100 | 87.07 | 99.09 | 100 |
+| 20 | small L1 decay | 1.85 | 98.52 | 83.02 | 93.94 | 99.87 |
+| 20 | softmax | 7.24 | 100 | 96.67 | 100 | 100 |
+| 20 | softmax, trained on attacks | 19.68 | 84.35 | 38.24 | 56.9 | 90.16 |
 
 ## One step, or forty
 
@@ -910,7 +959,7 @@ for i, (ax, kind) in enumerate(zip(axes, drawn, strict=True)):
     ax.set_title(kind)
     ax.set_xlabel("how far every pixel may move")
 axes[0].set_ylabel("wrong, %")
-axes[1].legend(loc="upper left")
+axes[0].legend(loc="lower right")
 fig.tight_layout()
 fig
 ```
@@ -937,14 +986,16 @@ def together(team, x, y=None):
     """The average of the networks' probabilities and, with the answers, how its loss changes with
     each pixel."""
     given = [scores(network, x) for network in team]
-    chance = [chances(score) for score, _ in given]
+    chance = [chances(score.astype("f8")) for score, _ in given]
     if y is None:
         return np.mean(chance, axis=0)
-    right = np.stack([p[np.arange(len(y)), y] for p in chance]) + np.float32(1e-30)
-    share = right / right.sum(axis=0)
+    right = np.stack([p[np.arange(len(y)), y] for p in chance])
+    share = (right / right.sum(axis=0))[:, :, None]
+    backs = np.stack([miss(score.astype("f8"), y) for score, _ in given]) * share
+    backs = (backs / np.abs(backs).max(axis=(0, 2), keepdims=True)).astype("f4")
     return sum(
-        slopes(network, seen, miss(score, y) * part[:, None])[1]
-        for network, (score, seen), part in zip(team, given, share, strict=True)
+        slopes(network, seen, back)[1]
+        for network, (_, seen), back in zip(team, given, backs, strict=True)
     )
 
 
@@ -1007,15 +1058,15 @@ pd.DataFrame(
 
 | test | % |
 | --- | --- |
-| Twelve networks, asked together: wrong | 1.31 |
-| ... when the attack is on all twelve | 97.07 |
-| ... when it is on one of them | 96.17 |
-| Pure noise named a digit, over 50% sure: maxout | 98.71 |
+| Twelve networks, asked together: wrong | 1.29 |
+| ... when the attack is on all twelve | 100 |
+| ... when it is on one of them | 100 |
+| Pure noise named a digit, over 50% sure: maxout | 98.84 |
 | ... softmax | 95.04 |
 | ... RBF network | 0 |
-| Every pixel rounded to ink or no ink, then maxout: wrong | 1.4 |
-| ... when attacked | 11.65 |
-| ... when the attack knows of the rounding | 11.14 |
+| Every pixel rounded to ink or no ink, then maxout: wrong | 1.38 |
+| ... when attacked | 11.85 |
+| ... when the attack knows of the rounding | 11.39 |
 
 ## Pictures of clothes
 
@@ -1080,9 +1131,9 @@ clothes.drop(columns="rounds").round(2).reset_index()
 
 | network | wrong, % | attacked, % | sure of the wrong answer, % | attacked through another, % | attacked in 40 steps, % |
 | --- | --- | --- | --- | --- | --- |
-| dropout alone | 11.31 | 87.75 | 80.7 | 85.59 | 97.27 |
-| trained on attacks | 13 | 38.17 | 65.02 | 30.87 | 47.98 |
-| softmax | 15.33 | 99.89 | 92.97 | 88.64 | 99.95 |
+| dropout alone | 11.28 | 95.93 | 79.8 | 91.44 | 98.53 |
+| trained on attacks | 13.59 | 35.78 | 63.88 | 28.97 | 45.27 |
+| softmax | 15.33 | 99.89 | 92.97 | 91.96 | 99.95 |
 
 ## Next to the paper
 
@@ -1218,29 +1269,32 @@ claims
 
 | the paper says | here | verdict |
 | --- | --- | --- |
-| One step fools softmax on 99.9% of the digits, 79.3% sure, and maxout on 89.4%, 97.6% sure | softmax 100.0%, 96.7% sure; maxout 96.9%, 97.2% sure | holds |
-| It is because networks are too straight. Logistic regression on 3s and 7s goes from 1.6% to 99% wrong; a network's scores follow lines, and stay wrong along them | 3s and 7s: 1.6% to 100.0%; R squared of a line 0.869; 99.9% stay so | in part |
-| Softmax is fooled by examples made on maxout, and where both are wrong gives the same wrong answer 84.6% of the time, an RBF network 54.3% | softmax fooled on 92.2%; the same answer 75.5%, RBF 33.9% | holds |
-| Training on attacks lowers the error on plain digits from 0.94 to 0.84%, beyond what dropout does | 1.27 to 1.18%, 0.09 points (standard error 0.02) | holds |
-| It makes the network somewhat resistant: fooled on 17.9%, not 89.4%, and on 19.6% by examples made on a network trained without | 24.2%, not 96.9%; 28.1% through another network | holds |
-| Noise as large does not: still fooled on 86.2% (random signs) and 90.4% (uniform). Nor does a small L1 decay | fooled on 94.6, 95.9, 98.3%; plain digits wrong 1.52, 1.44, 1.88%, trained on attacks 1.37% | holds |
-| A linear model cannot learn to resist | softmax trained on attacks is fooled on 84.3%, maxout on 28.7% | holds |
+| One step fools softmax on 99.9% of the digits, 79.3% sure, and maxout on 89.4%, 97.6% sure | softmax 100.0%, 96.7% sure; maxout 100.0%, 94.3% sure | holds |
+| It is because networks are too straight. Logistic regression on 3s and 7s goes from 1.6% to 99% wrong; a network's scores follow lines, and stay wrong along them | 3s and 7s: 1.6% to 100.0%; R squared of a line 0.798; 100.0% stay so | in part |
+| Softmax is fooled by examples made on maxout, and where both are wrong gives the same wrong answer 84.6% of the time, an RBF network 54.3% | softmax fooled on 100.0%; the same answer 58.0%, RBF 25.0% | in part |
+| Training on attacks lowers the error on plain digits from 0.94 to 0.84%, beyond what dropout does | 1.24 to 1.15%, 0.09 points (standard error 0.04) | holds |
+| It makes the network somewhat resistant: fooled on 17.9%, not 89.4%, and on 19.6% by examples made on a network trained without | 12.8%, not 100.0%; 25.5% through another network | holds |
+| Noise as large does not: still fooled on 86.2% (random signs) and 90.4% (uniform). Nor does a small L1 decay | fooled on 100.0, 100.0, 98.5%; plain digits wrong 1.56, 1.41, 1.85%, trained on attacks 1.36% | holds |
+| A linear model cannot learn to resist | softmax trained on attacks is fooled on 84.3%, maxout on 13.7% | holds |
 | An RBF network is fooled on 55.4%, but only 1.2% sure of it, and 60.6% sure on plain digits | fooled on 67.3%, 0.0% sure; 70.7% sure on plain digits | holds |
-| Twelve networks together are fooled on 91.1%, and on 87.9% when one is attacked | 97.1% and 96.2% | holds |
-| Pure noise is named a digit, over 50% sure: by maxout 98.35% of the time, by softmax 59.8%, by an RBF network never | 98.7%, 95.0%, 0.0% | holds |
+| Twelve networks together are fooled on 91.1%, and on 87.9% when one is attacked | 100.0% and 100.0% | holds |
+| Pure noise is named a digit, over 50% sure: by maxout 98.35% of the time, by softmax 59.8%, by an RBF network never | 98.8%, 95.0%, 0.0% | holds |
 
 ## Did the paper hold up?
 
 Its main claims were listed, with the marks to pass, before the first result. What differs from the
 paper, and what was settled later:
 
-- **There was an earlier run, and its results were dropped.** Its networks got worse the longer
-  they trained, on pictures set aside to check on. The settings were then chosen again on such
-  pictures, with plain networks and without looking at any attack. The paper's own network now also
-  sees each picture 40 times, not 20. No mark was changed, but verdicts did: in the first run claims
-  1, 3 and 5 held in part and claim 4 did not hold.
+- **Two earlier runs were dropped.** In the first, networks got worse the longer they trained, on
+  pictures set aside to check on. The settings were chosen again on such pictures, with plain
+  networks and without looking at any attack, and the paper's own network now sees each picture 40
+  times, not 20. In the second, rounding hid part of the slope wherever a network was very sure, so
+  the attack was weaker than it should be: 97% fooled, not 100%. The table under *The attack* shows
+  both.
+- **No mark was changed, but verdicts were.** The first run had claims 1, 2, 3 and 5 in part and
+  claim 4 not holding. The second had only claim 2 in part.
 - The paper trains its network for far longer than here, and gets 0.94% wrong where this one gets
-  1.27%. Its best result, 0.78%, needs one almost seven times as wide, which was not tried.
+  1.24%. Its best result, 0.78%, needs one almost seven times as wide, which was not tried.
 - The paper does not say how its RBF network was trained. This one has one template for each digit
   and a weight for each pixel, and gets 12.9% of new digits wrong.
 
@@ -1353,16 +1407,16 @@ main_claims
 
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
-| One cheap step makes many models give wrong answers, and sure ones | section 4 | softmax 100.0%, 96.7% sure; maxout 96.9%, 97.2% sure | holds | clothes, 0.1 a pixel: softmax 99.9%, maxout 87.8% | holds |
-| The cause is that networks are too linear, in many dimensions, not too nonlinear | sections 3, 4 and 8; its figures 2 and 4 | 3s and 7s: 1.6% to 100.0%; R squared of a line 0.869; 99.9% stay so | in part | scores rise by 0.55 of what a straight line foretells; with a quarter of the pixels the smallest attack that works is 1.40 times as large, with a quarter of those 0.86 times | does not hold |
-| The same examples fool other models, which agree on the wrong answer | section 8 | softmax fooled on 92.2%; the same answer 75.5%, RBF 33.9% | holds | learned from separate halves of the digits: softmax fooled on 91.1%; the same answer 62.5%, if shuffled 20.9% | in part |
-| Training on such examples regularizes, beyond dropout | section 6 | 1.27 to 1.18%, 0.09 points (standard error 0.02) | holds | clothes: 11.31 to 13.00% wrong, +1.69 points (standard error 0.06) | does not hold |
-| It makes a network somewhat resistant | section 6 | 24.2%, not 96.9%; 28.1% through another network | holds | attacked in 40 small steps: fooled on 97.5% | does not hold |
-| Noise and L1 decay do not do the same | sections 5 and 6 | fooled on 94.6, 95.9, 98.3%; plain digits wrong 1.52, 1.44, 1.88%, trained on attacks 1.37% | holds |  | not tested |
-| Linear models cannot learn to resist | sections 6 and 10 | softmax trained on attacks is fooled on 84.3%, maxout on 28.7% | holds |  | not tested |
+| One cheap step makes many models give wrong answers, and sure ones | section 4 | softmax 100.0%, 96.7% sure; maxout 100.0%, 94.3% sure | holds | clothes, 0.1 a pixel: softmax 99.9%, maxout 95.9% | holds |
+| The cause is that networks are too linear, in many dimensions, not too nonlinear | sections 3, 4 and 8; its figures 2 and 4 | 3s and 7s: 1.6% to 100.0%; R squared of a line 0.798; 100.0% stay so | in part | scores rise by 0.55 of what a straight line foretells; with a quarter of the pixels the smallest attack that works is 1.42 times as large, with a quarter of those 0.97 times | does not hold |
+| The same examples fool other models, which agree on the wrong answer | section 8 | softmax fooled on 100.0%; the same answer 58.0%, RBF 25.0% | in part | learned from separate halves of the digits: softmax fooled on 99.8%; the same answer 56.1%, if shuffled 19.4% | in part |
+| Training on such examples regularizes, beyond dropout | section 6 | 1.24 to 1.15%, 0.09 points (standard error 0.04) | holds | clothes: 11.28 to 13.59% wrong, +2.32 points (standard error 0.08) | does not hold |
+| It makes a network somewhat resistant | section 6 | 12.8%, not 100.0%; 25.5% through another network | holds | attacked in 40 small steps: fooled on 99.7% | does not hold |
+| Noise and L1 decay do not do the same | sections 5 and 6 | fooled on 100.0, 100.0, 98.5%; plain digits wrong 1.56, 1.41, 1.85%, trained on attacks 1.36% | holds |  | not tested |
+| Linear models cannot learn to resist | sections 6 and 10 | softmax trained on attacks is fooled on 84.3%, maxout on 13.7% | holds |  | not tested |
 | RBF networks resist: they are unsure when they are fooled | section 7 | fooled on 67.3%, 0.0% sure; 70.7% sure on plain digits | holds | the surest wrong answer within reach: 47.7% sure | does not hold |
-| Averaging many networks does not help | section 9 | 97.1% and 96.2% | holds |  | not tested |
-| Pure noise is taken for a digit | appendix | 98.7%, 95.0%, 0.0% | holds |  | not tested |
+| Averaging many networks does not help | section 9 | 100.0% and 100.0% | holds |  | not tested |
+| Pure noise is taken for a digit | appendix | 98.8%, 95.0%, 0.0% | holds |  | not tested |
 | Learning to model the pictures themselves does not help | section 9 |  | not tested |  | not tested |
 | The attack works on photos, against convolutional networks | section 4; its figure 1 |  | not tested |  | not tested |
 

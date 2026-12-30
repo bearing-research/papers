@@ -3,14 +3,16 @@ def together(team, x, y=None):
     """The average of the networks' probabilities and, with the answers, how its loss changes with
     each pixel."""
     given = [scores(network, x) for network in team]
-    chance = [chances(score) for score, _ in given]
+    chance = [chances(score.astype("f8")) for score, _ in given]
     if y is None:
         return np.mean(chance, axis=0)
-    right = np.stack([p[np.arange(len(y)), y] for p in chance]) + np.float32(1e-30)
-    share = right / right.sum(axis=0)
+    right = np.stack([p[np.arange(len(y)), y] for p in chance])
+    share = (right / right.sum(axis=0))[:, :, None]
+    backs = np.stack([miss(score.astype("f8"), y) for score, _ in given]) * share
+    backs = (backs / np.abs(backs).max(axis=(0, 2), keepdims=True)).astype("f4")
     return sum(
-        slopes(network, seen, miss(score, y) * part[:, None])[1]
-        for network, (score, seen), part in zip(team, given, share, strict=True)
+        slopes(network, seen, back)[1]
+        for network, (_, seen), back in zip(team, given, backs, strict=True)
     )
 
 

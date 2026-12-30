@@ -22,4 +22,22 @@ attacked = average(
     ],
     "model",
 )
+
+
+def rounded_sign(network, x, y):
+    """The same attack with the slope as it is often written, the right answer's probability less
+    1, in single precision."""
+    score, seen = scores(network, x)
+    back = chances(score)
+    back[np.arange(len(y)), y] -= 1
+    return x + np.float32(EPS) * np.sign(slopes(network, seen, back)[1])
+
+
+by_rounding = {
+    "maxout": np.mean([fooled(n, rounded_sign(n, test_x, test_y), test_y)[0] for n in maxouts]),
+    "softmax": np.mean(
+        [fooled(n, rounded_sign(n, test_x, test_y), test_y)[0] for n in networks["softmax"]]
+    ),
+}
+attacked["with the slope rounded, %"] = attacked.index.map(by_rounding)
 attacked.round(2).reset_index()
