@@ -1,0 +1,9 @@
+title = "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier"
+authors = ["Marco Tulio Ribeiro", "Sameer Singh", "Carlos Guestrin"]
+venue = "KDD"
+year = 2016
+link = "https://arxiv.org/abs/1602.04938"
+topics = ["Explanations"]
+finding = "LIME finds the words a simple model used, and helps tell which predictions to trust. But its 97% for decision trees counts the whole review as found where LIME has no answer, and without that it is 86 to 88%."
+download = "108 MB"
+time = "about 30 minutes"
