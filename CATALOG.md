@@ -16,6 +16,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 
+### KDD
+
+- ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), Marco Tulio Ribeiro, Sameer Singh and Carlos Guestrin, KDD 2016
+
 ### NeurIPS
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
@@ -34,6 +38,10 @@ change a paper's `paper.toml` or its notebook instead.
 ### Credit
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
+
+### Explanations
+
+- ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), Marco Tulio Ribeiro, Sameer Singh and Carlos Guestrin, KDD 2016
 
 ### Fairness
 
@@ -79,6 +87,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### 2016
 
+- ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), Marco Tulio Ribeiro, Sameer Singh and Carlos Guestrin, KDD 2016
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 
@@ -99,6 +108,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Mostly held up
 
+- ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
 - [On Calibration of Modern Neural Networks](network_calibration/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 
