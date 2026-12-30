@@ -1,0 +1,9 @@
+title = "Isolation Forest"
+authors = ["Fei Tony Liu", "Kai Ming Ting", "Zhi-Hua Zhou"]
+venue = "ICDM"
+year = 2008
+link = "https://doi.org/10.1109/ICDM.2008.17"
+topics = ["Anomaly detection"]
+finding = "The paper's numbers come back almost to the digit. But a histogram for each column does nearly as well on 29 other tables, small samples are faster and seldom better, and a high score can still be a useless list: on ForestCover 6 of the first 100 rows are anomalies."
+download = "15 MB"
+time = "about ten minutes"

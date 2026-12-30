@@ -18,6 +18,7 @@ it asks something the paper does not.
 | [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/) <br> Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016 | The fix does what the paper says, and costs 6 to 7 points on analogies about family. People's stereotypes of occupations can still be learned from the debiased words, a little less well than before. <br> **[Held up](SCORING.md).** 9 of 9 main claims tested: 9 hold. Beyond the paper's setup: 3 hold, 1 holds in part, 2 do not hold. [Results](word_embeddings/RESULTS.md) | 120 MB, about three minutes |
 | [Adam: A Method for Stochastic Optimization](adam/) <br> Diederik P. Kingma and Jimmy Ba, ICLR 2015 | Adam matches the best method on each test. But AdaGrad falls behind it on digits only because its steps are shrunk twice, and a well-tuned SGD is 4% behind on film reviews, not 45%. <br> **[Mixed](SCORING.md).** 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold. Beyond the paper's setup: 3 hold in part, 1 does not hold. [Results](adam/RESULTS.md) | 53 MB, about 26 minutes |
 | [Explaining and Harnessing Adversarial Examples](adversarial_examples/) <br> Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015 | One small step fools a network on every digit, and training on such pictures brings that down to 13%. But forty smaller steps, no further from the picture, bring it back to 99.7%, and a network for coarser pictures is hardly safer, if at all. Digits and clothes only, not photos. <br> **[Mostly held up](SCORING.md).** 10 of 12 main claims tested: 8 hold, 2 hold in part. Beyond the paper's setup: 1 holds, 1 holds in part, 4 do not hold. [Results](adversarial_examples/RESULTS.md) | 42 MB, about an hour |
+| [Isolation Forest](isolation_forest/) <br> Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008 | The paper's numbers come back almost to the digit. But a histogram for each column does nearly as well on 29 other tables, small samples are faster and seldom better, and a high score can still be a useless list: on ForestCover 6 of the first 100 rows are anomalies. <br> **[Mostly held up](SCORING.md).** 6 of 6 main claims tested: 4 hold, 2 hold in part. Beyond the paper's setup: 2 hold, 3 do not hold. [Results](isolation_forest/RESULTS.md) | 15 MB, about ten minutes |
 
 <!-- end of papers -->
 
@@ -65,9 +66,9 @@ uv run catalog.py
 ```
 
 A new paper needs a `paper.toml` in its folder, which says where and when it was published, its
-topics and what came out, and a line in `.github/workflows/papers.yml` so that the checks run
-it. Use a topic another paper has where one fits. The table above and [CATALOG.md](CATALOG.md)
-are written from those files.
+topics and what came out. Use a topic another paper has where one fits. The table above and
+[CATALOG.md](CATALOG.md) are written from those files. The checks on a pull request run the papers
+it changes, and all of them once a month.
 
 Its notebook ends with a table of the paper's main claims, which says how the paper held up.
 Write that list down before the first result, from the paper's abstract, contributions,
