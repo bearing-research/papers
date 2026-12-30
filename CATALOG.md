@@ -8,6 +8,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### ICLR
 
+- [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
@@ -58,6 +59,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Neural networks
 
+- [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
@@ -68,6 +70,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 
+### Pruning
+
+- [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
+
 ### Uncertainty
 
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
@@ -77,6 +83,10 @@ change a paper's `paper.toml` or its notebook instead.
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 
 ## By year
+
+### 2019
+
+- [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
 
 ### 2017
 
@@ -102,6 +112,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Held up
 
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), 9 of 9 main claims tested: 9 hold
+- [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), 6 of 8 main claims tested: 6 hold
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), 5 of 6 main claims tested: 5 hold
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), 5 of 7 main claims tested: 5 hold
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), 2 of 3 main claims tested: 2 hold

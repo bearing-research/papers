@@ -1,0 +1,9 @@
+title = "The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks"
+authors = ["Jonathan Frankle", "Michael Carbin"]
+venue = "ICLR"
+year = 2019
+link = "https://arxiv.org/abs/1803.03635"
+topics = ["Neural networks", "Pruning"]
+finding = "A network with 21% of its weights learns 44% sooner than the whole one, and better, if they start where they started before. Most of that is in the signs of the first weights, not their sizes. Digits and clothes only, not photos."
+download = "42 MB"
+time = "about 55 minutes"
