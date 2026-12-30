@@ -12,6 +12,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
 ### ICML
 
@@ -65,6 +66,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
 ### Optimization
 
@@ -73,6 +75,10 @@ change a paper's `paper.toml` or its notebook instead.
 ### Pruning
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
+
+### Security
+
+- [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
 ### Uncertainty
 
@@ -104,6 +110,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### 2015
 
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
 ## By how they held up
 
@@ -119,6 +126,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Mostly held up
 
+- [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 9 hold, 1 holds in part
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
 - [On Calibration of Modern Neural Networks](network_calibration/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 3 of 5 main claims tested: 2 hold, 1 holds in part

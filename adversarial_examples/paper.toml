@@ -1,0 +1,9 @@
+title = "Explaining and Harnessing Adversarial Examples"
+authors = ["Ian Goodfellow", "Jonathon Shlens", "Christian Szegedy"]
+venue = "ICLR"
+year = 2015
+link = "https://arxiv.org/abs/1412.6572"
+topics = ["Neural networks", "Security"]
+finding = "One small step still fools a network on 97% of digits, and training on such pictures brings that down to 24%. But forty smaller steps, no further from the picture, bring it back to 97%, and a network for coarser pictures is hardly safer, if at all. Digits and clothes only, not photos."
+download = "42 MB"
+time = "about an hour"
