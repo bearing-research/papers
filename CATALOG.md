@@ -6,6 +6,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 ## By conference or journal
 
+### ICDM
+
+- [Isolation Forest](isolation_forest/), Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008
+
 ### ICLR
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
@@ -32,6 +36,10 @@ change a paper's `paper.toml` or its notebook instead.
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 
 ## By topic
+
+### Anomaly detection
+
+- [Isolation Forest](isolation_forest/), Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008
 
 ### Continual learning
 
@@ -112,6 +120,10 @@ change a paper's `paper.toml` or its notebook instead.
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
+### 2008
+
+- [Isolation Forest](isolation_forest/), Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008
+
 ## By how they held up
 
 [SCORING.md](SCORING.md) says what each word means.
@@ -128,6 +140,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 8 hold, 2 hold in part
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
+- [Isolation Forest](isolation_forest/), 6 of 6 main claims tested: 4 hold, 2 hold in part
 - [On Calibration of Modern Neural Networks](network_calibration/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 3 of 5 main claims tested: 2 hold, 1 holds in part
 
