@@ -25,8 +25,9 @@ weights, or only their signs.
 - A ticket is not just a list of the pixels worth looking at. Leave each pixel as many weights as it
   has in the ticket, but lead them to random neurons, and the network does hardly better than with
   weights at random places.
-- Pruning once in place of nine times also gives a winning ticket at 13.5%, a little worse at
-  98.11%. At 3.6% it no longer does.
+- Pruning once, not round by round, also gives a winning ticket at 21%: 98.19% right, after 3,680
+  steps. At 13.5% it is still better than the whole network, but no longer sooner. At 3.6% it is
+  behind on both.
 - On pictures of clothes, which the paper did not try, it holds too: sooner, and 0.7 points better
   with 13.5% of the weights.
 
