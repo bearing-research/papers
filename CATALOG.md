@@ -18,6 +18,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### NeurIPS
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
+- [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 
 ### PNAS
 
@@ -36,6 +37,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Fairness
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
+- [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 
 ### Generalization
 
@@ -56,6 +58,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 
+### Word embeddings
+
+- [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
+
 ## By year
 
 ### 2017
@@ -68,6 +74,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### 2016
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
+- [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 
 ## By how they held up
 
@@ -75,6 +82,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Held up
 
+- [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), 9 of 9 main claims tested: 9 hold
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), 5 of 6 main claims tested: 5 hold
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), 5 of 7 main claims tested: 5 hold
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), 2 of 3 main claims tested: 2 hold
