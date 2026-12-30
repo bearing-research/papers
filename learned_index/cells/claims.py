@@ -36,7 +36,7 @@ def fewer_or_more(some):
     )
 
 
-gain, small = apart["learned over B-tree"], apart["times as small as the B-tree"]
+gain, small = apart["learned over B-tree"], apart["times as small"]
 hybrid_share, fewer = hybrids["share of the B-tree's time"], hashes["fewer, %"]
 saved, wrong = filters["smaller by, %"], filters["learned, wrong on the test, %"]
 

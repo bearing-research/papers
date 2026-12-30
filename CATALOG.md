@@ -163,4 +163,4 @@ change a paper's `paper.toml` or its notebook instead.
 ### Mixed
 
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
-- [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 1 holds, 3 hold in part, 1 does not hold
+- [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 2 hold, 3 hold in part

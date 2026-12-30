@@ -9,6 +9,7 @@ import pandas as pd
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import requests
+from requests.exceptions import ChunkedEncodingError
 
 PLACES = (
     "https://huggingface.co/datasets/wikimedia/linked-openstreetmap-wikidata-wikipedia-wikivoyage/"
@@ -26,7 +27,7 @@ def patiently(url, some, web=requests, tries=8):
                 return got
             if got.status_code not in (429, 500, 502, 503, 504):
                 break
-        except (requests.ConnectionError, requests.Timeout):
+        except (requests.ConnectionError, requests.Timeout, ChunkedEncodingError):
             if attempt == tries - 1:
                 raise
         time.sleep(min(60, 5 * 2**attempt))

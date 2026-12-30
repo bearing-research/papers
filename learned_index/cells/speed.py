@@ -5,43 +5,46 @@ EACH = (20_000, 4_000, 2_000, 1_000)
 BITS = range(8, 23, 2)
 LOOKUPS = {"one at a time": True, "overlapping": False}
 
-firsts, timed = {}, []
+
+def picked(some, models, apart):
+    """For each size the fastest first model, on other lookups than those that count."""
+    tried = side_by_side(models, some, 1, apart, rounds=3).median()
+    names = [min((n for n in models if n[1] == each), key=tried.get) for each in EACH]
+    return {f"{kind}, {each:,} keys a model": models[kind, each] for kind, each in names}
 
 
-def one_row(name, some, sort, which, find, index, lookups):
-    took = nanoseconds(find, index, some, 2, LOOKUPS[lookups])
-    return name, lookups, sort, which, megabytes(index), took
-
-
+firsts, rounds, sizes = {}, {}, {}
 for name, some in keys.items():
-    some = fresh(some)
-    for page in PAGES:
-        tree = b_tree(some, page)
-        for lookups in LOOKUPS:
-            timed.append(
-                one_row(name, some, "B-tree", f"{page} keys a page", in_tree, tree, lookups)
-            )
-    for bits in BITS:
-        table = plain_table(some, bits)
-        for lookups in LOOKUPS:
-            timed.append(
-                one_row(name, some, "plain table", f"{bits} leading bits", in_table, table, lookups)
-            )
+    trees = {f"{page} keys a page": (in_tree, b_tree(some, page)) for page in PAGES}
+    tables = {f"{bits} leading bits": (in_table, plain_table(some, bits)) for bits in BITS}
     for kind in FIRST:
         firsts[name, kind] = first_model(kind, some)
-    for each in EACH:
-        built = {kind: learned(some, kind, firsts[name, kind], each) for kind in FIRST}
-        for lookups, apart in LOOKUPS.items():
-            # The first model is picked on other lookups than those that count.
-            tried = {
-                kind: nanoseconds(in_learned, index, some, 1, apart, times=2)
-                for kind, index in built.items()
-            }
-            kind = min(tried, key=tried.get)
-            which = f"{kind}, {each:,} keys a model"
-            timed.append(one_row(name, some, "learned", which, in_learned, built[kind], lookups))
+    models = {
+        (kind, each): (in_learned, learned(some, kind, firsts[name, kind], each))
+        for each in EACH
+        for kind in FIRST
+    }
+    for lookups, apart in LOOKUPS.items():
+        finders = {
+            (sort, which): one
+            for sort, some_of in (
+                ("B-tree", trees),
+                ("learned", picked(some, models, apart)),
+                ("plain table", tables),
+            )
+            for which, one in some_of.items()
+        }
+        rounds[name, lookups] = side_by_side(finders, some, 2, apart)
+        sizes[name, lookups] = {one: megabytes(index) for one, (_, index) in finders.items()}
 
-speeds = pd.DataFrame(timed, columns=["keys", "lookups", "index", "which", "MB", "ns"])
+speeds = pd.DataFrame(
+    [
+        (name, lookups, sort, which, sizes[name, lookups][sort, which], ns)
+        for (name, lookups), timed in rounds.items()
+        for (sort, which), ns in timed.median().items()
+    ],
+    columns=["keys", "lookups", "index", "which", "MB", "ns"],
+)
 
 
 def fastest(name, index, lookups="one at a time", at_most=np.inf):

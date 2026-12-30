@@ -9,9 +9,14 @@ paper, and what was settled later:
 - The code is Python compiled with Numba, not the paper's C++, and the same search is in every
   index. The time is the better of two ways to search.
 - One lookup at a time is what our list says, and what the first claim is judged by. If lookups
-  overlap, two sets of three pass, not one. The verdict is the same.
-- Timings wander, by up to a fifth from one run to the next. On the edit times an earlier run had
-  the learned index ahead by 1.2, this one has it behind.
+  overlap, the gain is larger, but still one set of three passes.
+- Timings wander. So all indexes are timed in turn, in five rounds, and the median counts. One at a
+  time, the learned index still lost a round to the B-tree on longitudes and on edit times.
+- A review after the first results changed how things are measured, not the marks. The timing in
+  rounds came from it. The hybrid's small B-trees now have the page size that is best for the set.
+  Before, the hybrid took 1.3 times as long as the B-tree on edit times, and that claim did not
+  hold. The size is now next to the smallest B-tree within 5% of the fastest, not the fastest: it
+  was 21 and 52 times smaller, and is 11 and 13. The verdict on size is the same.
 - Our log-normal keys are spread over 2 to the power of 50, so that 50 million of them differ. The
   paper scales its own to a billion. Hashing was first tried on ours alone, where the model gains
   nothing. The paper's recipe was added after that, and it turns the verdict from *does not hold* to

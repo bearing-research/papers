@@ -15,22 +15,23 @@ plain table do as well, and what happens to keys that the model has not seen?
 **What came out**
 
 - **How much faster it is depends on what comes next.** If lookups can overlap, as in a loop over
-  many keys, the learned index is 1.3 to 2.2 times as fast as the best B-tree. If a program needs
+  many keys, the learned index is 1.3 to 2.0 times as fast as the best B-tree. If a program needs
   each answer before it goes on, it is 1.7 times as fast on log-normal keys, 1.2 on longitudes, and
   no faster on edit times. The paper has 1.8 to 3.2.
-- **It is small.** Where it is as fast as the B-tree, it can be 21 and 52 times smaller.
-- **The hybrid can be slower than a B-tree.** It gives the parts that are hard to learn to one, and
-  should never be worse. On edit times it takes 1.3 times as long.
+- **It is small.** One that is as fast as the B-tree can be 11 and 13 times smaller on longitudes
+  and log-normal keys, but only 3 times on edit times, where the B-tree is small already.
+- **The hybrid is never worse than a B-tree, as the paper says.** It gives the parts that are hard
+  to learn to one. On edit times that is 92% of the keys, and it is about as fast as the B-tree.
 - **A plain table is a serious rival.** One that looks up the key's leading bits needs no learning.
-  On edit times it is about as fast or faster. On longitudes the learned index is 1.2 to 1.3 times
-  as fast as a table no larger, and on log-normal keys, most of which share their leading bits,
-  over twice.
+  On edit times it is as fast or faster. On longitudes the learned index is 1.05 to 1.2 times as
+  fast as a table no larger, and on log-normal keys, most of which share their leading bits, over
+  twice.
 - **As a hash function a model was no better than a random hash on any of our three sets,** and
   worse on edit times. The paper's gain on made-up keys comes back, and more, if they are made as it
   says: then two in three are next to each other, with nothing between.
 - **The Bloom filter does better than in the paper.** At 1% false positives it is 54% smaller, where
   the paper has 36%. But asked about links from another place it is wrong twice as often as
-  promised, and its network takes 19 microseconds an address where a plain filter takes 0.14.
+  promised, and its network takes 21 microseconds an address where a plain filter takes 0.13.
 
 Press **Run All**. The first run reads 330 MB, which takes about three minutes. The rest takes about
 20 on four cores. Leave the computer alone meanwhile, or the timings suffer.
@@ -64,6 +65,7 @@ import pandas as pd
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import requests
+from requests.exceptions import ChunkedEncodingError
 
 PLACES = (
     "https://huggingface.co/datasets/wikimedia/linked-openstreetmap-wikidata-wikipedia-wikivoyage/"
@@ -81,7 +83,7 @@ def patiently(url, some, web=requests, tries=8):
                 return got
             if got.status_code not in (429, 500, 502, 503, 504):
                 break
-        except (requests.ConnectionError, requests.Timeout):
+        except (requests.ConnectionError, requests.Timeout, ChunkedEncodingError):
             if attempt == tries - 1:
                 raise
         time.sleep(min(60, 5 * 2**attempt))
@@ -286,7 +288,9 @@ def plain_table(keys, bits):
 @fast
 def in_table(table, keys, key, search):
     shift, starts = table
-    part = key >> shift
+    part = max(key, 0) >> shift
+    if part + 1 >= len(starts):
+        return len(keys)
     return search(keys, starts[part], starts[part + 1], key)
 
 
@@ -443,7 +447,9 @@ def note_errors(index, keys):
 
 def learned(keys, kind, w, each):
     """An index of two stages with this many keys to a model of the second."""
-    models = len(keys) // each
+    if keys[0] < 0:
+        raise ValueError("a first model may take the log of a key: shift the keys above zero")
+    models = max(len(keys) // each, 1)
     lines = second_models(FIRST.index(kind), w, keys, models)
     index = FIRST.index(kind), w, lines, np.zeros((models, 2), "i4")
     note_errors(index, keys)
@@ -486,6 +492,7 @@ import platform
 import time
 
 ASKED = 500_000
+ROUNDS = 5
 INTEL = platform.machine() in ("x86_64", "AMD64")
 
 
@@ -499,9 +506,10 @@ def wait(typingctx):
             kind = ir.FunctionType(nothing, [])
             builder.call(builder.module.declare_intrinsic("llvm.x86.sse2.lfence", (), kind), [])
         else:
+            # On ARM one of them waits for memory, the other for the instructions.
             kind = ir.FunctionType(nothing, [number])
-            fence = builder.module.declare_intrinsic("llvm.aarch64.isb", (), kind)
-            builder.call(fence, [number(15)])
+            for name in ("llvm.aarch64.dsb", "llvm.aarch64.isb"):
+                builder.call(builder.module.declare_intrinsic(name, (), kind), [number(15)])
         return context.get_dummy_value()
 
     return types.void(), make
@@ -518,8 +526,8 @@ def visit(find, index, keys, search, asked, places, apart):
     return wrong
 
 
-def nanoseconds(find, index, keys, seed, apart, searches=(jumping, steady), times=5):
-    """A lookup's time with the better way to search, and the shortest of five tries.
+def nanoseconds(find, index, keys, seed, apart, searches=(jumping, steady)):
+    """A lookup's time with the better way to search.
 
     Left alone, the processor starts on the next lookups before it has the answer to this one. With
     apart, each lookup has to wait for the last.
@@ -529,25 +537,38 @@ def nanoseconds(find, index, keys, seed, apart, searches=(jumping, steady), time
     taken = []
     for search in searches:
         visit(find, index, keys, search, asked[:100], places[:100], apart)
-        for _ in range(times):
-            start = time.perf_counter()
-            wrong = visit(find, index, keys, search, asked, places, apart)
-            taken.append((time.perf_counter() - start) / ASKED * 1e9)
-            if wrong:
-                raise ValueError(f"{wrong} of {ASKED} keys were not found where they are")
+        start = time.perf_counter()
+        wrong = visit(find, index, keys, search, asked, places, apart)
+        taken.append((time.perf_counter() - start) / ASKED * 1e9)
+        if wrong:
+            raise ValueError(f"{wrong} of {ASKED} keys were not found where they are")
     return min(taken)
 
 
-def fresh(keys):
-    """A copy for which the system uses large memory pages, as it may not for loaded values."""
-    return np.array(keys)
+def side_by_side(finders, keys, seed, apart, rounds=ROUNDS):
+    """The time of each of these indexes, a row for each round.
+
+    A computer is faster in one minute than in the next, so all of them take their turn in every
+    round. Each round has its own copy of the keys, since it matters where in memory they lie.
+    """
+    timed = []
+    for _ in range(rounds):
+        copy = np.array(keys)
+        timed.append(
+            {
+                name: nanoseconds(find, index, copy, seed, apart)
+                for name, (find, index) in finders.items()
+            }
+        )
+    return pd.DataFrame(timed)
 ```
 
 ## Which is faster, and which is smaller?
 
 B-trees with 32 to 512 keys a page, learned indexes with 20,000 to 1,000 keys for each line of the
 second stage, as in the paper, and plain tables. The first model is a line, a regression with a few
-terms, or a network with 16 units, whichever is fastest.
+terms, or a network with 16 units, whichever is fastest. For sizes, the B-tree is the
+smallest one that is within 5% of the fastest.
 
 ## Lookups in B-trees, learned indexes and plain tables
 
@@ -561,43 +582,46 @@ EACH = (20_000, 4_000, 2_000, 1_000)
 BITS = range(8, 23, 2)
 LOOKUPS = {"one at a time": True, "overlapping": False}
 
-firsts, timed = {}, []
+
+def picked(some, models, apart):
+    """For each size the fastest first model, on other lookups than those that count."""
+    tried = side_by_side(models, some, 1, apart, rounds=3).median()
+    names = [min((n for n in models if n[1] == each), key=tried.get) for each in EACH]
+    return {f"{kind}, {each:,} keys a model": models[kind, each] for kind, each in names}
 
 
-def one_row(name, some, sort, which, find, index, lookups):
-    took = nanoseconds(find, index, some, 2, LOOKUPS[lookups])
-    return name, lookups, sort, which, megabytes(index), took
-
-
+firsts, rounds, sizes = {}, {}, {}
 for name, some in keys.items():
-    some = fresh(some)
-    for page in PAGES:
-        tree = b_tree(some, page)
-        for lookups in LOOKUPS:
-            timed.append(
-                one_row(name, some, "B-tree", f"{page} keys a page", in_tree, tree, lookups)
-            )
-    for bits in BITS:
-        table = plain_table(some, bits)
-        for lookups in LOOKUPS:
-            timed.append(
-                one_row(name, some, "plain table", f"{bits} leading bits", in_table, table, lookups)
-            )
+    trees = {f"{page} keys a page": (in_tree, b_tree(some, page)) for page in PAGES}
+    tables = {f"{bits} leading bits": (in_table, plain_table(some, bits)) for bits in BITS}
     for kind in FIRST:
         firsts[name, kind] = first_model(kind, some)
-    for each in EACH:
-        built = {kind: learned(some, kind, firsts[name, kind], each) for kind in FIRST}
-        for lookups, apart in LOOKUPS.items():
-            # The first model is picked on other lookups than those that count.
-            tried = {
-                kind: nanoseconds(in_learned, index, some, 1, apart, times=2)
-                for kind, index in built.items()
-            }
-            kind = min(tried, key=tried.get)
-            which = f"{kind}, {each:,} keys a model"
-            timed.append(one_row(name, some, "learned", which, in_learned, built[kind], lookups))
+    models = {
+        (kind, each): (in_learned, learned(some, kind, firsts[name, kind], each))
+        for each in EACH
+        for kind in FIRST
+    }
+    for lookups, apart in LOOKUPS.items():
+        finders = {
+            (sort, which): one
+            for sort, some_of in (
+                ("B-tree", trees),
+                ("learned", picked(some, models, apart)),
+                ("plain table", tables),
+            )
+            for which, one in some_of.items()
+        }
+        rounds[name, lookups] = side_by_side(finders, some, 2, apart)
+        sizes[name, lookups] = {one: megabytes(index) for one, (_, index) in finders.items()}
 
-speeds = pd.DataFrame(timed, columns=["keys", "lookups", "index", "which", "MB", "ns"])
+speeds = pd.DataFrame(
+    [
+        (name, lookups, sort, which, sizes[name, lookups][sort, which], ns)
+        for (name, lookups), timed in rounds.items()
+        for (sort, which), ns in timed.median().items()
+    ],
+    columns=["keys", "lookups", "index", "which", "MB", "ns"],
+)
 
 
 def fastest(name, index, lookups="one at a time", at_most=np.inf):
@@ -616,26 +640,26 @@ speeds.pivot(index=["keys", "index", "which", "MB"], columns="lookups", values="
 
 | keys | index | which | MB | one at a time | overlapping |
 | --- | --- | --- | --- | --- | --- |
-| edit times | B-tree | 128 keys a page | 0.3049 | 448 | 317 |
-| edit times | B-tree | 256 keys a page | 0.1519 | 407 | 303 |
-| edit times | B-tree | 32 keys a page | 1.249 | 421 | 295 |
-| edit times | B-tree | 512 keys a page | 0.0758 | 353 | 251 |
-| edit times | B-tree | 64 keys a page | 0.6146 | 454 | 288 |
-| edit times | learned | line, 1,000 keys a model | 0.1162 | 403 | 211 |
-| edit times | learned | line, 2,000 keys a model | 0.05807 | 384 | 222 |
-| edit times | learned | line, 20,000 keys a model | 0.0058 | 405 | 213 |
-| edit times | learned | line, 4,000 keys a model | 0.02903 | 409 | 196 |
-| edit times | plain table | 10 leading bits | 0.002392 | 378 | 253 |
-| edit times | plain table | 12 leading bits | 0.009548 | 303 | 207 |
-| edit times | plain table | 14 leading bits | 0.03818 | 304 | 159 |
-| edit times | plain table | 16 leading bits | 0.1527 | 316 | 154 |
-| edit times | plain table | 18 leading bits | 0.6108 | 317 | 157 |
-| edit times | plain table | 20 leading bits | 2.443 | 304 | 106 |
-| edit times | plain table | 22 leading bits | 9.772 | 267 | 76 |
-| edit times | plain table | 8 leading bits | 0.000604 | 335 | 275 |
-| log-normal | B-tree | 128 keys a page | 3.148 | 632 | 420 |
-| log-normal | B-tree | 256 keys a page | 1.568 | 640 | 435 |
-| log-normal | B-tree | 32 keys a page | 12.9 | 662 | 518 |
+| edit times | B-tree | 128 keys a page | 0.3049 | 399 | 296 |
+| edit times | B-tree | 256 keys a page | 0.1519 | 347 | 290 |
+| edit times | B-tree | 32 keys a page | 1.249 | 396 | 284 |
+| edit times | B-tree | 512 keys a page | 0.0758 | 319 | 263 |
+| edit times | B-tree | 64 keys a page | 0.6146 | 412 | 283 |
+| edit times | learned | line, 1,000 keys a model | 0.1162 | 335 | 202 |
+| edit times | learned | line, 2,000 keys a model | 0.05807 | 320 | 213 |
+| edit times | learned | line, 20,000 keys a model | 0.0058 | 333 | 229 |
+| edit times | learned | line, 4,000 keys a model | 0.02903 | 317 | 223 |
+| edit times | plain table | 10 leading bits | 0.002392 | 318 | 229 |
+| edit times | plain table | 12 leading bits | 0.009548 | 317 | 203 |
+| edit times | plain table | 14 leading bits | 0.03818 | 307 | 177 |
+| edit times | plain table | 16 leading bits | 0.1527 | 276 | 146 |
+| edit times | plain table | 18 leading bits | 0.6108 | 237 | 114 |
+| edit times | plain table | 20 leading bits | 2.443 | 245 | 89 |
+| edit times | plain table | 22 leading bits | 9.772 | 237 | 71 |
+| edit times | plain table | 8 leading bits | 0.000604 | 318 | 248 |
+| log-normal | B-tree | 128 keys a page | 3.148 | 657 | 436 |
+| log-normal | B-tree | 256 keys a page | 1.568 | 676 | 438 |
+| log-normal | B-tree | 32 keys a page | 12.9 | 636 | 432 |
 
 *…showing 20 of 75 rows*
 
@@ -648,8 +672,12 @@ speeds.pivot(index=["keys", "index", "which", "MB"], columns="lookups", values="
 def compared(name, lookups):
     tree, model = [fastest(name, sort, lookups) for sort in ("B-tree", "learned")]
     table = fastest(name, "plain table", lookups, at_most=model["MB"])
-    small = speeds[(speeds["keys"] == name) & (speeds["lookups"] == lookups)]
-    small = small[(small["index"] == "learned") & (small["ns"] <= tree["ns"])]["MB"].min()
+    some = speeds[(speeds["keys"] == name) & (speeds["lookups"] == lookups)]
+    # A smaller B-tree that is as good as the fastest counts as well.
+    close = some[(some["index"] == "B-tree") & (some["ns"] <= 1.05 * tree["ns"])]["MB"].min()
+    small = some[(some["index"] == "learned") & (some["ns"] <= tree["ns"])]["MB"].min()
+    timed = rounds[name, lookups]
+    gains = timed["B-tree", tree["which"]] / timed["learned", model["which"]]
     return {
         "lookups": lookups,
         "keys": name,
@@ -657,32 +685,36 @@ def compared(name, lookups):
         "learned, ns": model["ns"],
         "plain table no larger, ns": table["ns"],
         "learned over B-tree": tree["ns"] / model["ns"],
+        "... in the worst round": gains.min(),
+        "... in the best": gains.max(),
         "learned over plain table": table["ns"] / model["ns"],
-        "B-tree, MB": tree["MB"],
-        "learned, MB": model["MB"],
+        "B-tree within 5%, MB": close,
         "smallest learned as fast as the B-tree, MB": small,
-        "times as small as the B-tree": tree["MB"] / small,
+        "times as small": close / small,
         "fastest learned": model["which"],
     }
 
 
 best = pd.DataFrame([compared(name, lookups) for lookups in LOOKUPS for name in keys])
-digits = {column: 0 if "ns" in column else 2 if "over" in column else 3 for column in best.columns}
+digits = {
+    column: 0 if "ns" in column else 3 if "MB" in column else 1 if "small" in column else 2
+    for column in best.columns
+}
 best.round(digits)
 ```
 
 **Output**
 
-| lookups | keys | B-tree, ns | learned, ns | plain table no larger, ns | learned over B-tree | learned over plain table | B-tree, MB | learned, MB | smallest learned as fast as the B-tree, MB | times as small as the B-tree | fastest learned |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| one at a time | longitudes | 491 | 423 | 554 | 1.16 | 1.31 | 4.1 | 0.382 | 0.191 | 21.46 | network, 1,000 keys a model |
-| one at a time | edit times | 353 | 384 | 303 | 0.92 | 0.79 | 0.076 | 0.058 |  |  | line, 2,000 keys a model |
-| one at a time | log-normal | 632 | 381 | 799 | 1.66 | 2.09 | 3.148 | 1.2 | 0.06 | 52.14 | network on log, 1,000 keys a model |
-| one at a time | longitudes, 100 far away | 523 | 465 | 609 | 1.13 | 1.31 | 4.1 | 0.382 | 0.382 | 10.74 | network on log, 1,000 keys a model |
-| overlapping | longitudes | 335 | 220 | 256 | 1.52 | 1.16 | 4.1 | 0.381 | 0.191 | 21.5 | line, 1,000 keys a model |
-| overlapping | edit times | 251 | 196 | 207 | 1.28 | 1.06 | 0.076 | 0.029 | 0.006 | 13.07 | line, 4,000 keys a model |
-| overlapping | log-normal | 420 | 194 | 516 | 2.16 | 2.66 | 3.148 | 1.2 | 0.06 | 52.14 | network on log, 1,000 keys a model |
-| overlapping | longitudes, 100 far away | 359 | 290 | 400 | 1.24 | 1.38 | 2.017 | 0.381 | 0.381 | 5.29 | curve, 1,000 keys a model |
+| lookups | keys | B-tree, ns | learned, ns | plain table no larger, ns | learned over B-tree | ... in the worst round | ... in the best | learned over plain table | B-tree within 5%, MB | smallest learned as fast as the B-tree, MB | times as small | fastest learned |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| one at a time | longitudes | 528 | 452 | 560 | 1.17 | 0.95 | 1.42 | 1.24 | 2.017 | 0.191 | 10.6 | network, 1,000 keys a model |
+| one at a time | edit times | 319 | 317 | 317 | 1.01 | 0.95 | 1.34 | 1 | 0.076 | 0.029 | 2.6 | line, 4,000 keys a model |
+| one at a time | log-normal | 636 | 362 | 804 | 1.75 | 1.61 | 1.84 | 2.22 | 0.783 | 0.06 | 13 | network on log, 1,000 keys a model |
+| one at a time | longitudes, 100 far away | 484 | 435 | 582 | 1.11 | 1.08 | 1.16 | 1.34 | 4.1 | 0.382 | 10.7 | network on log, 1,000 keys a model |
+| overlapping | longitudes | 353 | 245 | 258 | 1.44 | 1.33 | 1.93 | 1.05 | 4.1 | 0.095 | 43 | network, 1,000 keys a model |
+| overlapping | edit times | 263 | 202 | 177 | 1.3 | 1.29 | 1.44 | 0.88 | 0.076 | 0.006 | 13.1 | line, 1,000 keys a model |
+| overlapping | log-normal | 431 | 215 | 494 | 2.01 | 1.43 | 2.24 | 2.3 | 1.568 | 0.06 | 26 | network on log, 1,000 keys a model |
+| overlapping | longitudes, 100 far away | 334 | 251 | 395 | 1.33 | 1.23 | 1.46 | 1.58 | 2.017 | 0.095 | 21.2 | curve, 1,000 keys a model |
 
 ## Time and size
 
@@ -729,7 +761,8 @@ off by more than 128 places gives its keys to a small B-tree of their own.
 
 ```python
 # @name Give the hard parts to a B-tree
-THRESHOLD, PAGE = 128, 128
+# @timeout 3600
+THRESHOLD = 128
 
 
 @njit
@@ -744,7 +777,7 @@ def spans(index, keys):
     return span
 
 
-def hybrid(index, keys):
+def hybrid(index, keys, page):
     """Replace each model that is ever off by more than the threshold by a B-tree of its keys."""
     span = spans(index, keys)
     hard = np.abs(index[3]).max(axis=1) > THRESHOLD
@@ -758,12 +791,12 @@ def hybrid(index, keys):
     before = depth = 0
     for j in np.flatnonzero(hard):
         begin, end = span[j]
-        _, nodes, levels = b_tree(keys[begin:end], PAGE)
+        _, nodes, levels = b_tree(keys[begin:end], page)
         inner.append(nodes)
         starts.append(levels + before)
         where[j] = begin, end, 1 + depth, 1 + depth + len(levels)
         before, depth = before + len(nodes), depth + len(levels)
-    return (*index, where, np.concatenate(inner), np.concatenate(starts)), share
+    return (*index, where, np.concatenate(inner), np.concatenate(starts), page), share
 
 
 @fast
@@ -772,7 +805,7 @@ def in_hybrid(index, keys, key, search):
     where = index[4]
     if where[j, 1]:
         low, high = where[j, 0], where[j, 1]
-        tree = PAGE, index[5], index[6][where[j, 2] : where[j, 3]]
+        tree = index[7], index[5], index[6][where[j, 2] : where[j, 3]]
         found = low + in_tree(tree, keys[low:high], key, search)
     else:
         low, high = max(at + index[3][j, 0], 0), min(at + index[3][j, 1], len(keys))
@@ -782,39 +815,47 @@ def in_hybrid(index, keys, key, search):
 
 rows = []
 for name, some in keys.items():
-    some = fresh(some)
-    tried = {}
-    for each in EACH:
-        for kind in FIRST:
-            index, share = hybrid(learned(some, kind, firsts[name, kind], each), some)
-            if index is None:
-                continue
-            took = nanoseconds(in_hybrid, index, some, 1, True, times=1)
-            tried[took] = kind, each, share, index
-    kind, each, share, index = tried[min(tried)]
+    tree = fastest(name, "B-tree")["which"]
+    page = int(tree.split()[0])
+    built = {
+        (kind, each): hybrid(learned(some, kind, firsts[name, kind], each), some, page)
+        for each in EACH
+        for kind in FIRST
+    }
+    built = {one: (index, share) for one, (index, share) in built.items() if index is not None}
+    finders = {one: (in_hybrid, index) for one, (index, _) in built.items()}
+    kind, each = side_by_side(finders, some, 1, True, rounds=3).median().idxmin()
+    index, share = built[kind, each]
+    timed = side_by_side(
+        {"hybrid": (in_hybrid, index), "B-tree": (in_tree, b_tree(some, page))}, some, 2, True
+    )
+    ratio = timed["hybrid"] / timed["B-tree"]
     rows.append(
         {
             "keys": name,
             "hybrid": f"{kind}, {each:,} keys a model",
+            "B-tree": tree,
             "keys in B-trees, %": 100 * share,
             "MB": megabytes(index),
-            "hybrid, ns": nanoseconds(in_hybrid, index, some, 2, True),
-            "B-tree, ns": fastest(name, "B-tree")["ns"],
+            "hybrid, ns": timed["hybrid"].median(),
+            "B-tree, ns": timed["B-tree"].median(),
+            "share of the B-tree's time": timed["hybrid"].median() / timed["B-tree"].median(),
+            "... in the best round": ratio.min(),
+            "... in the worst": ratio.max(),
         }
     )
 hybrids = pd.DataFrame(rows).set_index("keys")
-hybrids["share of the B-tree's time"] = hybrids["hybrid, ns"] / hybrids["B-tree, ns"]
-hybrids.round(2).reset_index()
+hybrids.round({column: 0 if "ns" in column else 2 for column in hybrids.columns}).reset_index()
 ```
 
 **Output**
 
-| keys | hybrid | keys in B-trees, % | MB | hybrid, ns | B-tree, ns | share of the B-tree's time |
-| --- | --- | --- | --- | --- | --- | --- |
-| longitudes | network, 1,000 keys a model | 18.65 | 1.09 | 405.2 | 491.3 | 0.82 |
-| edit times | network, 2,000 keys a model | 76.45 | 0.4 | 457.8 | 352.7 | 1.3 |
-| log-normal | network on log, 4,000 keys a model | 0.35 | 0.71 | 444.6 | 632.1 | 0.7 |
-| longitudes, 100 far away | network on log, 2,000 keys a model | 33.36 | 0.8 | 508.9 | 522.7 | 0.97 |
+| keys | hybrid | B-tree | keys in B-trees, % | MB | hybrid, ns | B-tree, ns | share of the B-tree's time | ... in the best round | ... in the worst |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| longitudes | network, 1,000 keys a model | 32 keys a page | 18.65 | 1.68 | 399 | 486 | 0.82 | 0.8 | 0.84 |
+| edit times | line, 4,000 keys a model | 512 keys a page | 91.97 | 0.15 | 312 | 338 | 0.92 | 0.9 | 1.02 |
+| log-normal | network on log, 1,000 keys a model | 32 keys a page | 0.34 | 2.84 | 376 | 638 | 0.59 | 0.58 | 0.61 |
+| longitudes, 100 far away | network on log, 1,000 keys a model | 32 keys a page | 15.62 | 1.55 | 433 | 531 | 0.81 | 0.8 | 0.86 |
 
 ## Where the time goes
 
@@ -827,6 +868,7 @@ more lines than in the paper would do, and what more keys do.
 
 ```python
 # @name Where the time goes, and finer models
+# @timeout 3600
 @fast
 def guess_only(index, keys, key, search):
     return guess(index, len(keys), key)[1]
@@ -850,48 +892,57 @@ def from_guess(index, keys, key, search):
     return checked(keys, low, high, key, search(keys, low, max(low, high), key), search)
 
 
-def unchecked(find, index, keys, times=5):
+def unchecked(find, index, keys):
     """The time of a part of a lookup, which need not end at the right place."""
     places = np.random.default_rng(2).integers(0, len(keys), ASKED)
-    asked, taken = keys[places], []
+    asked = keys[places]
     visit(find, index, keys, jumping, asked[:100], places[:100], True)
-    for _ in range(times):
-        start = time.perf_counter()
-        visit(find, index, keys, jumping, asked, places, True)
-        taken.append((time.perf_counter() - start) / ASKED * 1e9)
-    return min(taken)
+    start = time.perf_counter()
+    visit(find, index, keys, jumping, asked, places, True)
+    return (time.perf_counter() - start) / ASKED * 1e9
 
 
 rows, finer = [], []
 for name in ("longitudes", "edit times", "log-normal"):
-    some = fresh(keys[name])
-    kind, each = fastest(name, "learned")["which"].removesuffix(" keys a model").split(", ")
+    some = keys[name]
+    model, tree = [fastest(name, sort)["which"] for sort in ("learned", "B-tree")]
+    kind, each = model.removesuffix(" keys a model").split(", ")
     index = learned(some, kind, firsts[name, kind], int(each.replace(",", "")))
-    off = index[3]
+    timed = []
+    for _ in range(ROUNDS):
+        copy = np.array(some)
+        timed.append(
+            {
+                "both models, ns": unchecked(guess_only, index, copy),
+                "... and one key, ns": unchecked(guess_and_look, index, copy),
+                "whole lookup, ns": nanoseconds(in_learned, index, copy, 2, True),
+                "... search without jumps, ns": nanoseconds(
+                    in_learned, index, copy, 2, True, (steady,)
+                ),
+                "... starting at the guess, ns": nanoseconds(from_guess, index, copy, 2, True),
+            }
+        )
+    off = index[3][:, 1] - index[3][:, 0]
     rows.append(
         {
             "keys": name,
-            "both models, ns": unchecked(guess_only, index, some),
-            "... and one key, ns": unchecked(guess_and_look, index, some),
-            "whole lookup, ns": nanoseconds(in_learned, index, some, 2, True),
-            "... search without jumps, ns": nanoseconds(
-                in_learned, index, some, 2, True, (steady,)
-            ),
-            "... starting at the guess, ns": nanoseconds(from_guess, index, some, 2, True),
-            "keys searched, middle model": np.median(off[:, 1] - off[:, 0]),
-            "keys searched, worst model": (off[:, 1] - off[:, 0]).max(),
+            **pd.DataFrame(timed).median(),
+            "keys searched, middle model": np.median(off),
+            "keys searched, worst model": off.max(),
         }
     )
-    for each in (1_000, 250, 100):
-        index = learned(some, kind, firsts[name, kind], each)
-        took = nanoseconds(in_learned, index, some, 2, True)
+    models = {each: learned(some, kind, firsts[name, kind], each) for each in (1_000, 250, 100)}
+    finders = {each: (in_learned, index) for each, index in models.items()}
+    finders["B-tree"] = in_tree, b_tree(some, int(tree.split()[0]))
+    timed = side_by_side(finders, some, 2, True).median()
+    for each, index in models.items():
         finer.append(
             {
                 "keys": name,
                 "keys a model": each,
                 "MB": megabytes(index),
-                "ns": took,
-                "times as fast as the B-tree": fastest(name, "B-tree")["ns"] / took,
+                "ns": timed[each],
+                "times as fast as the B-tree": timed["B-tree"] / timed[each],
             }
         )
 parts, finer = pd.DataFrame(rows).set_index("keys"), pd.DataFrame(finer)
@@ -902,9 +953,9 @@ parts.round(0).reset_index()
 
 | keys | both models, ns | ... and one key, ns | whole lookup, ns | ... search without jumps, ns | ... starting at the guess, ns | keys searched, middle model | keys searched, worst model |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| longitudes | 58 | 223 | 477 | 443 | 488 | 41 | 7656 |
-| edit times | 29 | 180 | 347 | 335 | 458 | 192 | 81365 |
-| log-normal | 54 | 278 | 386 | 428 | 411 | 35 | 64434 |
+| longitudes | 53 | 229 | 444 | 432 | 488 | 41 | 7656 |
+| edit times | 24 | 160 | 333 | 337 | 473 | 264 | 81400 |
+| log-normal | 75 | 284 | 388 | 375 | 431 | 35 | 64434 |
 
 ## Finer models than the paper's
 
@@ -919,15 +970,15 @@ finer.round({"MB": 2, "ns": 0, "times as fast as the B-tree": 2})
 
 | keys | keys a model | MB | ns | times as fast as the B-tree |
 | --- | --- | --- | --- | --- |
-| longitudes | 1000 | 0.38 | 437 | 1.12 |
-| longitudes | 250 | 1.53 | 364 | 1.35 |
-| longitudes | 100 | 3.81 | 362 | 1.36 |
-| edit times | 1000 | 0.12 | 374 | 0.94 |
-| edit times | 250 | 0.46 | 325 | 1.08 |
-| edit times | 100 | 1.16 | 299 | 1.18 |
-| log-normal | 1000 | 1.2 | 356 | 1.78 |
-| log-normal | 250 | 4.8 | 381 | 1.66 |
-| log-normal | 100 | 12 | 438 | 1.44 |
+| longitudes | 1000 | 0.38 | 428 | 1.17 |
+| longitudes | 250 | 1.53 | 343 | 1.46 |
+| longitudes | 100 | 3.81 | 352 | 1.42 |
+| edit times | 1000 | 0.12 | 355 | 0.92 |
+| edit times | 250 | 0.46 | 328 | 1 |
+| edit times | 100 | 1.16 | 306 | 1.07 |
+| log-normal | 1000 | 1.2 | 383 | 1.66 |
+| log-normal | 250 | 4.8 | 403 | 1.57 |
+| log-normal | 100 | 12 | 456 | 1.39 |
 
 ## The more keys, the more it helps?
 
@@ -935,22 +986,26 @@ finer.round({"MB": 2, "ns": 0, "times as fast as the B-tree": 2})
 
 ```python
 # @name The more keys, the more it helps?
+# @timeout 3600
 rows = []
 for every in (50, 10, 5, 1):
-    some = fresh(keys["log-normal"][::every])
-    trees = [b_tree(some, page) for page in PAGES]
-    models = [learned(some, kind, firsts["log-normal", kind], 1_000) for kind in FIRST]
+    some = keys["log-normal"][::every].copy()
+    finders = {("B-tree", page): (in_tree, b_tree(some, page)) for page in PAGES} | {
+        ("learned", kind): (in_learned, learned(some, kind, firsts["log-normal", kind], 1_000))
+        for kind in FIRST
+    }
     row = {"log-normal keys": len(some)}
     for lookups, apart in LOOKUPS.items():
-        tree = min(nanoseconds(in_tree, tree, some, 2, apart) for tree in trees)
-        model = min(
-            models, key=lambda model: nanoseconds(in_learned, model, some, 1, apart, times=1)
-        )
-        row |= {
-            f"B-tree, ns, {lookups}": tree,
-            f"learned, ns, {lookups}": nanoseconds(in_learned, model, some, 2, apart),
+        # Pick on some lookups, and time on others.
+        tried = side_by_side(finders, some, 1, apart, rounds=3).median()
+        pair = {
+            sort: min((one for one in finders if one[0] == sort), key=tried.get)
+            for sort in ("B-tree", "learned")
         }
-        row[f"times as fast, {lookups}"] = tree / row[f"learned, ns, {lookups}"]
+        timed = side_by_side({one: finders[one] for one in pair.values()}, some, 2, apart).median()
+        for sort, one in pair.items():
+            row[f"{sort}, ns, {lookups}"] = timed[one]
+        row[f"times as fast, {lookups}"] = timed[pair["B-tree"]] / timed[pair["learned"]]
     rows.append(row)
 growth = pd.DataFrame(rows)
 growth.round({column: 2 if "times" in column else 0 for column in growth.columns})
@@ -960,10 +1015,10 @@ growth.round({column: 2 if "times" in column else 0 for column in growth.columns
 
 | log-normal keys | B-tree, ns, one at a time | learned, ns, one at a time | times as fast, one at a time | B-tree, ns, overlapping | learned, ns, overlapping | times as fast, overlapping |
 | --- | --- | --- | --- | --- | --- | --- |
-| 999635 | 217 | 146 | 1.48 | 193 | 104 | 1.86 |
-| 4998175 | 317 | 282 | 1.12 | 285 | 134 | 2.12 |
-| 9996349 | 453 | 305 | 1.48 | 280 | 145 | 1.93 |
-| 49981742 | 606 | 477 | 1.27 | 448 | 234 | 1.92 |
+| 999635 | 234 | 150 | 1.56 | 247 | 120 | 2.06 |
+| 4998175 | 331 | 263 | 1.26 | 301 | 152 | 1.98 |
+| 9996349 | 470 | 308 | 1.52 | 365 | 167 | 2.18 |
+| 49981742 | 674 | 405 | 1.66 | 514 | 242 | 2.12 |
 
 ## A hash function that learns
 
@@ -977,6 +1032,7 @@ share of the keys lies below each key, every key would get a slot of its own.
 
 ```python
 # @name Hash with a model
+# @timeout 3600
 PER_MODEL = 2_000
 
 
@@ -999,15 +1055,16 @@ def conflicts_at_random(keys):
 
 
 @njit
-def conflicts_of(index, learned_from, keys):
-    """The slot is the share of keys below this one, times the slots."""
+def conflicts_of(index, keys):
+    """The slot is the place of the key among all. Keys after the last one seen can go on where
+    the last line leads."""
     taken = np.zeros(len(keys), np.bool_)
     kind, w, lines = index[0], index[1], index[2]
     for key in keys:
         x = float(key)
         j = chosen(kind, w, x, len(lines))
-        share = (lines[j, 0] + lines[j, 1] * x) / learned_from
-        taken[int(min(max(share * len(keys), 0.0), len(keys) - 1.0))] = True
+        at = lines[j, 0] + lines[j, 1] * x
+        taken[int(min(max(at, 0.0), len(keys) - 1.0))] = True
     return 1 - taken.sum() / len(keys)
 
 
@@ -1018,7 +1075,7 @@ def hashed(name, some, seen):
     for kind in FIRST:
         w = first_model(kind, known)
         lines = second_models(FIRST.index(kind), w, known, seen // PER_MODEL)
-        tried[kind] = conflicts_of((FIRST.index(kind), w, lines), seen, some)
+        tried[kind] = conflicts_of((FIRST.index(kind), w, lines), some)
     kind = min(tried, key=tried.get)
     at_random = conflicts_at_random(some)
     return {
@@ -1070,8 +1127,8 @@ hashes.round(1).reset_index()
 | longitudes | 36.8 | 38.1 | -3.4 | network | 2.6 |
 | edit times | 36.8 | 45.7 | -24.1 | network | 12.5 |
 | log-normal | 36.8 | 36.9 | -0.4 | line | 0.1 |
-| log-normal, up to a billion | 36.8 | 15.6 | 57.7 | network on log | 67.5 |
-| edit times, last tenth not seen | 36.8 | 49.3 | -34 | network | 12.5 |
+| log-normal, up to a billion | 36.8 | 15.4 | 58.1 | network on log | 67.5 |
+| edit times, last tenth not seen | 36.8 | 51.4 | -39.9 | network | 12.5 |
 
 ## A Bloom filter that learns
 
@@ -1438,9 +1495,9 @@ filters.round(3).reset_index()
 
 | target, % | plain filter, MB | learned, MB | smaller by, % | phishing it misses, % | plain, wrong on the test, % | learned, wrong on the test, % | plain, wrong on Hacker News, % | learned, wrong on Hacker News, % | plain, µs an address | network, µs an address |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 5 | 0.36 | 0.111 | 69.06 | 19.3 | 5.02 | 4.865 | 4.82 | 6.817 | 0.117 | 19.19 |
-| 1 | 0.552 | 0.252 | 54.45 | 35.53 | 1.002 | 0.956 | 0.994 | 2.188 | 0.139 | 19.19 |
-| 0.1 | 0.828 | 0.586 | 29.21 | 61.49 | 0.117 | 0.118 | 0.073 | 0.297 | 0.139 | 19.19 |
+| 5 | 0.36 | 0.111 | 69.06 | 19.3 | 5.02 | 4.865 | 4.82 | 6.817 | 0.121 | 20.54 |
+| 1 | 0.552 | 0.252 | 54.45 | 35.53 | 1.002 | 0.956 | 0.994 | 2.188 | 0.132 | 20.54 |
+| 0.1 | 0.828 | 0.586 | 29.21 | 61.49 | 0.117 | 0.118 | 0.073 | 0.297 | 0.148 | 20.54 |
 
 ## Next to the paper
 
@@ -1489,7 +1546,7 @@ def fewer_or_more(some):
     )
 
 
-gain, small = apart["learned over B-tree"], apart["times as small as the B-tree"]
+gain, small = apart["learned over B-tree"], apart["times as small"]
 hybrid_share, fewer = hybrids["share of the B-tree's time"], hashes["fewer, %"]
 saved, wrong = filters["smaller by, %"], filters["learned, wrong on the test, %"]
 
@@ -1541,9 +1598,9 @@ claims
 
 | the paper says | here | verdict |
 | --- | --- | --- |
-| A learned index finds a key 1.8 to 3.2 times as fast as the best B-tree | one lookup at a time: longitudes 1.16, edit times 0.92, log-normal 1.66 times; overlapping: longitudes 1.52, edit times 1.28, log-normal 2.16 | in part |
-| It can be ten to a hundred times smaller than the B-tree and still be faster | the smallest that is as fast is smaller by: longitudes 21 times, edit times none is as fast, log-normal 52 times | in part |
-| Where the keys are hard to learn a B-tree takes over, so it is never worse than one | share of the B-tree's time: longitudes 0.82, edit times 1.30, log-normal 0.70 | does not hold |
+| A learned index finds a key 1.8 to 3.2 times as fast as the best B-tree | one lookup at a time: longitudes 1.17, edit times 1.01, log-normal 1.75 times; overlapping: longitudes 1.44, edit times 1.30, log-normal 2.01 | in part |
+| It can be ten to a hundred times smaller than the B-tree and still be faster | the smallest that is as fast is smaller by: longitudes 11 times, edit times 3 times, log-normal 13 times | in part |
+| Where the keys are hard to learn a B-tree takes over, so it is never worse than one | share of the B-tree's time: longitudes 0.82, edit times 0.92, log-normal 0.59 | holds |
 | As a hash function, a model leaves 77.5%, 30.0% and 26.7% fewer keys without a slot of their own | next to a random hash: longitudes 3% more, edit times 24% more, log-normal the same, log-normal, up to a billion 58% fewer | in part |
 | A Bloom filter behind a small network is 36% smaller at 1% false positives, and 15% at 0.1% | 54% smaller at 1% and 29% at 0.1%; false positives on other addresses 0.96% and 0.12% | holds |
 
@@ -1558,9 +1615,14 @@ paper, and what was settled later:
 - The code is Python compiled with Numba, not the paper's C++, and the same search is in every
   index. The time is the better of two ways to search.
 - One lookup at a time is what our list says, and what the first claim is judged by. If lookups
-  overlap, two sets of three pass, not one. The verdict is the same.
-- Timings wander, by up to a fifth from one run to the next. On the edit times an earlier run had
-  the learned index ahead by 1.2, this one has it behind.
+  overlap, the gain is larger, but still one set of three passes.
+- Timings wander. So all indexes are timed in turn, in five rounds, and the median counts. One at a
+  time, the learned index still lost a round to the B-tree on longitudes and on edit times.
+- A review after the first results changed how things are measured, not the marks. The timing in
+  rounds came from it. The hybrid's small B-trees now have the page size that is best for the set.
+  Before, the hybrid took 1.3 times as long as the B-tree on edit times, and that claim did not
+  hold. The size is now next to the smallest B-tree within 5% of the fastest, not the fastest: it
+  was 21 and 52 times smaller, and is 11 and 13. The verdict on size is the same.
 - Our log-normal keys are spread over 2 to the power of 50, so that 50 million of them differ. The
   paper scales its own to a billion. Hashing was first tried on ours alone, where the model gains
   nothing. The paper's recipe was added after that, and it turns the verdict from *does not hold* to
@@ -1645,10 +1707,10 @@ main_claims
 
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
-| A learned index finds keys faster than a B-tree made for the processor's cache | abstract, section 3.7; its figure 4 | one lookup at a time: longitudes 1.16, edit times 0.92, log-normal 1.66 times; overlapping: longitudes 1.52, edit times 1.28, log-normal 2.16 | in part | against a plain table on the key's leading bits, no larger: longitudes 1.31, edit times 0.79, log-normal 2.09 times as fast | holds |
-| It is at least ten times smaller | abstract, section 3.7; its figure 4 | the smallest that is as fast is smaller by: longitudes 21 times, edit times none is as fast, log-normal 52 times | in part | smaller by: longitudes, 100 far away 11 times | holds |
-| A hybrid is never worse than a B-tree | section 3.3 | share of the B-tree's time: longitudes 0.82, edit times 1.30, log-normal 0.70 | does not hold | with 100 keys far away: 0.97 of the B-tree's time | holds |
-| A model makes a better hash function, with fewer keys that share a slot | section 4.2; its figure 8 | next to a random hash: longitudes 3% more, edit times 24% more, log-normal the same, log-normal, up to a billion 58% fewer | in part | next to a random hash: edit times, last tenth not seen 34% more | does not hold |
+| A learned index finds keys faster than a B-tree made for the processor's cache | abstract, section 3.7; its figure 4 | one lookup at a time: longitudes 1.17, edit times 1.01, log-normal 1.75 times; overlapping: longitudes 1.44, edit times 1.30, log-normal 2.01 | in part | against a plain table on the key's leading bits, no larger: longitudes 1.24, edit times 1.00, log-normal 2.22 times as fast | holds |
+| It is at least ten times smaller | abstract, section 3.7; its figure 4 | the smallest that is as fast is smaller by: longitudes 11 times, edit times 3 times, log-normal 13 times | in part | smaller by: longitudes, 100 far away 11 times | holds |
+| A hybrid is never worse than a B-tree | section 3.3 | share of the B-tree's time: longitudes 0.82, edit times 0.92, log-normal 0.59 | holds | with 100 keys far away: 0.81 of the B-tree's time | holds |
+| A model makes a better hash function, with fewer keys that share a slot | section 4.2; its figure 8 | next to a random hash: longitudes 3% more, edit times 24% more, log-normal the same, log-normal, up to a billion 58% fewer | in part | next to a random hash: edit times, last tenth not seen 40% more | does not hold |
 | A learned Bloom filter needs less memory | section 5.2; its figure 10 | 54% smaller at 1% and 29% at 0.1%; false positives on other addresses 0.96% and 0.12% | holds | links on Hacker News, at a target of 1%: 2.19% taken for phishing | does not hold |
 | For keys that are texts the gain is smaller | section 3.7.2; its figure 6 |  | not tested |  | not tested |
 

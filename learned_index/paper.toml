@@ -4,6 +4,6 @@ venue = "SIGMOD"
 year = 2018
 link = "https://arxiv.org/abs/1712.01208"
 topics = ["Databases", "Data structures"]
-finding = "A learned index is far smaller than a B-tree, and 1.3 to 2.2 times as fast in a loop over many keys. If each lookup has to wait for the last, it is clearly faster on one set of keys in three. As a hash function it helps only where keys come in runs. The phishing filter saves more memory than the paper says."
+finding = "A learned index is 3 to 13 times smaller than a B-tree, and 1.3 to 2.0 times as fast in a loop over many keys. If each lookup has to wait for the last, it is clearly faster on one set of keys in three. As a hash function it helps only where keys come in runs. The phishing filter saves more memory than the paper says."
 download = "330 MB"
 time = "about 25 minutes"

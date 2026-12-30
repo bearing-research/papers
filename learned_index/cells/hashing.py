@@ -1,4 +1,5 @@
 # @name Hash with a model
+# @timeout 3600
 PER_MODEL = 2_000
 
 
@@ -21,15 +22,16 @@ def conflicts_at_random(keys):
 
 
 @njit
-def conflicts_of(index, learned_from, keys):
-    """The slot is the share of keys below this one, times the slots."""
+def conflicts_of(index, keys):
+    """The slot is the place of the key among all. Keys after the last one seen can go on where
+    the last line leads."""
     taken = np.zeros(len(keys), np.bool_)
     kind, w, lines = index[0], index[1], index[2]
     for key in keys:
         x = float(key)
         j = chosen(kind, w, x, len(lines))
-        share = (lines[j, 0] + lines[j, 1] * x) / learned_from
-        taken[int(min(max(share * len(keys), 0.0), len(keys) - 1.0))] = True
+        at = lines[j, 0] + lines[j, 1] * x
+        taken[int(min(max(at, 0.0), len(keys) - 1.0))] = True
     return 1 - taken.sum() / len(keys)
 
 
@@ -40,7 +42,7 @@ def hashed(name, some, seen):
     for kind in FIRST:
         w = first_model(kind, known)
         lines = second_models(FIRST.index(kind), w, known, seen // PER_MODEL)
-        tried[kind] = conflicts_of((FIRST.index(kind), w, lines), seen, some)
+        tried[kind] = conflicts_of((FIRST.index(kind), w, lines), some)
     kind = min(tried, key=tried.get)
     at_random = conflicts_at_random(some)
     return {

@@ -77,7 +77,9 @@ def plain_table(keys, bits):
 @fast
 def in_table(table, keys, key, search):
     shift, starts = table
-    part = key >> shift
+    part = max(key, 0) >> shift
+    if part + 1 >= len(starts):
+        return len(keys)
     return search(keys, starts[part], starts[part + 1], key)
 
 

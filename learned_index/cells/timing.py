@@ -3,6 +3,7 @@ import platform
 import time
 
 ASKED = 500_000
+ROUNDS = 5
 INTEL = platform.machine() in ("x86_64", "AMD64")
 
 
@@ -16,9 +17,10 @@ def wait(typingctx):
             kind = ir.FunctionType(nothing, [])
             builder.call(builder.module.declare_intrinsic("llvm.x86.sse2.lfence", (), kind), [])
         else:
+            # On ARM one of them waits for memory, the other for the instructions.
             kind = ir.FunctionType(nothing, [number])
-            fence = builder.module.declare_intrinsic("llvm.aarch64.isb", (), kind)
-            builder.call(fence, [number(15)])
+            for name in ("llvm.aarch64.dsb", "llvm.aarch64.isb"):
+                builder.call(builder.module.declare_intrinsic(name, (), kind), [number(15)])
         return context.get_dummy_value()
 
     return types.void(), make
@@ -35,8 +37,8 @@ def visit(find, index, keys, search, asked, places, apart):
     return wrong
 
 
-def nanoseconds(find, index, keys, seed, apart, searches=(jumping, steady), times=5):
-    """A lookup's time with the better way to search, and the shortest of five tries.
+def nanoseconds(find, index, keys, seed, apart, searches=(jumping, steady)):
+    """A lookup's time with the better way to search.
 
     Left alone, the processor starts on the next lookups before it has the answer to this one. With
     apart, each lookup has to wait for the last.
@@ -46,15 +48,27 @@ def nanoseconds(find, index, keys, seed, apart, searches=(jumping, steady), time
     taken = []
     for search in searches:
         visit(find, index, keys, search, asked[:100], places[:100], apart)
-        for _ in range(times):
-            start = time.perf_counter()
-            wrong = visit(find, index, keys, search, asked, places, apart)
-            taken.append((time.perf_counter() - start) / ASKED * 1e9)
-            if wrong:
-                raise ValueError(f"{wrong} of {ASKED} keys were not found where they are")
+        start = time.perf_counter()
+        wrong = visit(find, index, keys, search, asked, places, apart)
+        taken.append((time.perf_counter() - start) / ASKED * 1e9)
+        if wrong:
+            raise ValueError(f"{wrong} of {ASKED} keys were not found where they are")
     return min(taken)
 
 
-def fresh(keys):
-    """A copy for which the system uses large memory pages, as it may not for loaded values."""
-    return np.array(keys)
+def side_by_side(finders, keys, seed, apart, rounds=ROUNDS):
+    """The time of each of these indexes, a row for each round.
+
+    A computer is faster in one minute than in the next, so all of them take their turn in every
+    round. Each round has its own copy of the keys, since it matters where in memory they lie.
+    """
+    timed = []
+    for _ in range(rounds):
+        copy = np.array(keys)
+        timed.append(
+            {
+                name: nanoseconds(find, index, copy, seed, apart)
+                for name, (find, index) in finders.items()
+            }
+        )
+    return pd.DataFrame(timed)

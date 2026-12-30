@@ -142,7 +142,9 @@ def note_errors(index, keys):
 
 def learned(keys, kind, w, each):
     """An index of two stages with this many keys to a model of the second."""
-    models = len(keys) // each
+    if keys[0] < 0:
+        raise ValueError("a first model may take the log of a key: shift the keys above zero")
+    models = max(len(keys) // each, 1)
     lines = second_models(FIRST.index(kind), w, keys, models)
     index = FIRST.index(kind), w, lines, np.zeros((models, 2), "i4")
     note_errors(index, keys)
