@@ -1,0 +1,17 @@
+[project]
+name = "adam"
+version = "0.1.0"
+description = "Kingma and Ba's Adam and the methods it was measured against (ICLR 2015), rebuilt in NumPy and checked against the paper"
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow>=18.0.0",
+    "orjson>=3.10.0",
+    "cloudpickle>=3.0.0",
+    "numpy>=2.0.0",
+    "pandas>=2.0.0",
+    "scipy>=1.14.0",
+    "matplotlib>=3.9.0",
+    "threadpoolctl>=3.5.0",
+]
+
+[tool.uv]
