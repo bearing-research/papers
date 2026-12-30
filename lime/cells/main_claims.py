@@ -45,7 +45,7 @@ MAIN = [
         ),
     ),
     (
-        "The submodular pick beats a random pick",
+        "With LIME, the submodular pick beats a random pick",
         "section 5.4; its figure 8",
         (claims["here"][4], own[4]),
         NOTHING,

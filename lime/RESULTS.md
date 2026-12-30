@@ -243,6 +243,15 @@ pd.DataFrame(
 ).round(0)
 ```
 
+**Output**
+
+| reviews of | to learn from | to test on | different words | words in a review |
+| --- | --- | --- | --- | --- |
+| books | 1600 | 400 | 19406 | 79 |
+| DVDs | 1600 | 400 | 19284 | 75 |
+| electronics | 1600 | 400 | 10085 | 51 |
+| kitchen | 1600 | 400 | 8638 | 47 |
+
 ## Two models that show their reasons
 
 <sub>**kind** python</sub>
@@ -1311,10 +1320,10 @@ claims = pd.DataFrame(
             word(lead_on_greedy >= 5),
         ),
         (
-            "The submodular pick beats a random pick, most of all when few are seen",
+            "With LIME, the submodular pick beats a random pick, most of all when few are seen",
             f"{gain[5].mean():+.1f} points at 5 seen (standard error {gain_error[5]:.1f}), "
             f"{gain[10].mean():+.1f} at 10",
-            word([gain[5].mean() > 2 * gain_error[5] and gain[10].mean() > 0]),
+            word([gain[5].mean() > 2 * gain_error[5] and gain[5].mean() > gain[10].mean() > 0]),
         ),
         (
             "It is fairly robust to its own sampling",
@@ -1340,7 +1349,7 @@ claims
 | The same for a decision tree | 86.3 to 87.6%; counted as the authors' code does, 96.6 to 96.9% | does not hold |
 | It tells which predictions to trust: F1 above 90, the best of four ways | F1 93.6 to 97.1; parzen 84.1 to 91.1, greedy 38.5 to 54.3, random 11.0 to 11.3 | holds |
 | Its users choose the better of two models more often than users of greedy | +2 to +20 points, 10 seen | in part |
-| The submodular pick beats a random pick, most of all when few are seen | +5.6 points at 5 seen (standard error 1.9), +3.7 at 10 | holds |
+| With LIME, the submodular pick beats a random pick, most of all when few are seen | +5.6 points at 5 seen (standard error 1.9), +3.7 at 10 | holds |
 | It is fairly robust to its own sampling | two runs share 7.9 to 9.2 of 10 words | in part |
 | A model right on 94% of posts is right on 57% of web pages on the same subjects | 93.9% and 54.9% | holds |
 
@@ -1351,7 +1360,7 @@ Arrow serialization of 'as_written' (Series) failed (("Expected bytes, got a 'fl
 
 ## Did the paper hold up?
 
-Its main claims were listed, with the marks to pass, before the first result. Three things were
+Its main claims were listed, with the marks to pass, before the first result. Four things were
 settled later. None of them makes a verdict better for the paper:
 
 - An explanation of a decision tree has at most ten words. Counted as the authors' code does, with
@@ -1360,6 +1369,9 @@ settled later. None of them makes a verdict better for the paper:
   greedy is 2 and 4 points, on DVDs 13 and 20. With 120 pairs of each kind, a lead is known to
   within about 5 points either way, so the one on books may well be larger or nothing. From 15
   seen on, greedy with the submodular pick is ahead there.
+- The claim about the submodular pick is about LIME, as in the paper. That it gains more at 5
+  seen than at 10 was added to its mark. With greedy on DVDs it does worse than a random pick, at
+  54% against 57% with 10 seen.
 - The two runs that are compared for sampling noise use reviews of at least 20 words, as in a
   shorter one ten words are half of it.
 
@@ -1418,7 +1430,7 @@ MAIN = [
         ),
     ),
     (
-        "The submodular pick beats a random pick",
+        "With LIME, the submodular pick beats a random pick",
         "section 5.4; its figure 8",
         (claims["here"][4], own[4]),
         NOTHING,
@@ -1464,7 +1476,7 @@ main_claims
 | Its explanations are faithful to the model | section 5.2; its figures 6 and 7 | words found: 91.2 to 92.4% of a regression's, 86.3 to 87.6% of a tree's | in part | electronics and kitchen: 81.5 to 89.9%; taking one word out at a time finds 58.3 to 100.0% | in part |
 | They help decide whether to trust a prediction | section 5.3; its table 1 | F1 93.6 to 97.1; parzen 84.1 to 91.1, greedy 38.5 to 54.3, random 11.0 to 11.3 | holds | against trusting everything: 1.4 to 4.7 points of F1 | holds |
 | They help choose the better of two models | section 5.4; its figure 8 | +2 to +20 points, 10 seen | in part | against a model's own importances: -8 to -4 points | does not hold |
-| The submodular pick beats a random pick | section 5.4; its figure 8 | +5.6 points at 5 seen (standard error 1.9), +3.7 at 10 | holds |  | not tested |
+| With LIME, the submodular pick beats a random pick | section 5.4; its figure 8 | +5.6 points at 5 seen (standard error 1.9), +3.7 at 10 | holds |  | not tested |
 | It is fairly robust to its own sampling | section 3.3 | two runs share 7.9 to 9.2 of 10 words, with 15,000 samples | in part | with 5,000 samples 7.4 to 8.9 | does not hold |
 | Accuracy on held-out data can mislead | sections 3.5, 6.1 and 6.2 | 93.9% and 54.9% | holds | without headers and quotes: 78.4% and 57.2% | holds |
 | People choose and improve models with it | section 6 |  | not tested |  | not tested |

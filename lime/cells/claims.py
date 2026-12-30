@@ -67,10 +67,10 @@ claims = pd.DataFrame(
             word(lead_on_greedy >= 5),
         ),
         (
-            "The submodular pick beats a random pick, most of all when few are seen",
+            "With LIME, the submodular pick beats a random pick, most of all when few are seen",
             f"{gain[5].mean():+.1f} points at 5 seen (standard error {gain_error[5]:.1f}), "
             f"{gain[10].mean():+.1f} at 10",
-            word([gain[5].mean() > 2 * gain_error[5] and gain[10].mean() > 0]),
+            word([gain[5].mean() > 2 * gain_error[5] and gain[5].mean() > gain[10].mean() > 0]),
         ),
         (
             "It is fairly robust to its own sampling",
