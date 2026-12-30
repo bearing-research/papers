@@ -35,6 +35,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 
+### SIGMOD
+
+- [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
+
 ## By topic
 
 ### Anomaly detection
@@ -48,6 +52,14 @@ change a paper's `paper.toml` or its notebook instead.
 ### Credit
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
+
+### Data structures
+
+- [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
+
+### Databases
+
+- [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
 
 ### Explanations
 
@@ -102,6 +114,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
 
+### 2018
+
+- [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
+
 ### 2017
 
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
@@ -147,3 +163,4 @@ change a paper's `paper.toml` or its notebook instead.
 ### Mixed
 
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
+- [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 1 holds, 3 hold in part, 1 does not hold
