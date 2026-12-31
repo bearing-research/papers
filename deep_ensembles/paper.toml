@@ -1,0 +1,9 @@
+title = "Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles"
+authors = ["Balaji Lakshminarayanan", "Alexander Pritzel", "Charles Blundell"]
+venue = "NeurIPS"
+year = 2017
+link = "https://arxiv.org/abs/1612.01474"
+topics = ["Neural networks", "Uncertainty"]
+finding = "Five copies of a network, each taught from its own random start, make fewer mistakes than one and know better when they do not know. They beat dropout on seven of eight tables and on digits. A single network with as many weights as the five is hardly better than a small one. Its tests on street numbers and ImageNet were not repeated."
+download = "60 MB"
+time = "about 40 minutes"
