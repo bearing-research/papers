@@ -7,7 +7,7 @@ It won the conference's Test of Time award ten years later.
 Kernel machines can learn almost any curve, but they look at every pair of rows. With half a million
 rows that is out of reach. *Random Features for Large-Scale Kernel Machines* found a way round. Give
 each row some new columns made at random, and a plain straight-line method on those columns does
-nearly the same.
+much of the same.
 
 This notebook writes the paper's two kinds of random columns out in NumPy and SciPy, *waves* and
 *grids*. It puts them against the kernels they stand in for, and against what people use today.
@@ -16,24 +16,24 @@ This notebook writes the paper's two kinds of random columns out in NumPy and Sc
 
 - The random columns come as close to the kernel as the theory says. A hundred times as many of them
   make the largest miss ten times smaller.
-- They learn 62 to 222 times as fast as the kernel itself, on three kinds of data with 20,000 rows
-  or more.
-- They are nearly as accurate, not quite. With as many columns as in the paper, the better kind is
-  0.4 to 0.6 points behind on computer use and house prices, and 1.9 to 2.4 on incomes and forests.
-  In the paper they are level or ahead, but of support vector machines, and some of those numbers
-  come from earlier work.
-- Using them on a new row is 35 to 152 times as fast on three kinds of data. On the smallest it is
-  only 3 times.
+- They learn 55 to 356 times as fast as the kernel itself, on three kinds of data with 20,000 rows
+  or more. On the fourth, with 7,400 rows, it is 5 times.
+- They are not quite as accurate. With as many columns as in the paper, the better kind is 0.4 to
+  0.6 points behind on computer use and house prices, and 2.0 to 2.4 on incomes and forests. That is
+  2 to 23% of what the kernel gains over always answering the average. In the paper they are level
+  or ahead, but of support vector machines, and some of those numbers come from earlier work.
+- Using them on a new row is 28 to 162 times as fast on three kinds of data. On the smallest it is
+  only 4 times.
 - Told what grows on half a million patches of forest, waves get 13.1% of new patches wrong and
   grids 3.5%. The paper has 11.6 and 2.2%. Elsewhere it is less clear cut: grids are also better on
   computer use and house prices, where the paper has waves ahead.
-- More forest keeps helping. Each doubling cuts the errors by 22 to 26%.
-- Against today's boosted trees *(not in the paper)* they lose on three kinds of data, by 0.4 to 3.1
-  points. On the forests they win, with 3.5% wrong against 4.8%.
+- More forest keeps helping. Each doubling cuts the errors by 22 to 26%, not by up to 40.
+- Today's boosted trees *(not in the paper)* do better on all four kinds of data, by 0.3 to 1.9
+  points. On the forests they get 2.2% wrong.
 
 Not tested: the paper's fifth kind of data, on attacks on a computer network, with 4.9 million rows.
 
-Press **Run All**. The first run downloads 84 MB. The rest takes about 35 minutes on four cores.
+Press **Run All**. The first run downloads 84 MB. The rest takes about an hour on four cores.
 
 ## Four kinds of data
 
@@ -171,20 +171,27 @@ class Binning:
         return sparse.csr_matrix((value, (rows[there], columns[there])), (len(x), start))
 
 
-def ridge(features, x, y, hold):
-    """Ridge regression on the features of x: least squares, with the weights held back."""
+def summed(features, x, y):
+    """What ridge regression needs to know of the rows, however firmly the weights are held."""
     if features.mostly_empty:
-        seen = features(x)
-        size = seen.shape[1]
-        bend = LinearOperator((size, size), lambda w: seen.T @ (seen @ w) + hold * w)
-        return cg(bend, seen.T @ y, rtol=1e-4, maxiter=500)[0]
+        return features(x)
     size = len(features.shifts)
-    bend, pull = hold * np.eye(size, dtype=np.float32), np.zeros(size, np.float32)
+    inner, pull = np.zeros((size, size)), np.zeros(size)
     for some in np.array_split(np.arange(len(x)), len(x) // 20000 + 1):
-        seen = features(x[some]).astype(np.float32)
-        bend += seen.T @ seen
-        pull += seen.T @ y[some].astype(np.float32)
-    return cho_solve(cho_factor(bend), pull)
+        seen = features(x[some])
+        inner += seen.T @ seen
+        pull += seen.T @ y[some]
+    return inner, pull
+
+
+def ridge(sums, y, hold):
+    """Ridge regression: least squares, with the weights held back."""
+    if sparse.issparse(sums):
+        size = sums.shape[1]
+        bend = LinearOperator((size, size), lambda w: sums.T @ (sums @ w) + hold * w)
+        return cg(bend, sums.T @ y, rtol=1e-4, maxiter=500)[0]
+    inner, pull = sums
+    return cho_solve(cho_factor(inner + hold * np.eye(len(inner)), overwrite_a=True), pull)
 ```
 
 ### Do they come close?
@@ -257,7 +264,7 @@ features are as many as in the paper: 300 waves or 350 grids for computer use, 5
 prices and incomes, 5,000 or 50 for forests.
 
 How far closeness reaches, and how firmly the weights are held back, are chosen on rows held back
-from the ones to learn from, with the same 36 settings for each machine.
+from the ones to learn from, with the same 66 settings for each machine.
 
 ## The machine with the kernel itself
 
@@ -270,7 +277,7 @@ from scipy.spatial.distance import cdist
 
 def kernel(kind, x, y, width):
     """How close each row of x is to each row of y, some rows at a time to save memory."""
-    out = np.empty((len(x), len(y)), np.float32)
+    out = np.empty((len(x), len(y)))
     for start in range(0, len(x), 2000):
         some = slice(start, start + 2000)
         if kind == "laplace":
@@ -287,12 +294,16 @@ class Exact:
     def __init__(self, kind, width, hold):
         self.kind, self.width, self.hold = kind, width, hold
 
-    def fit(self, x, y):
+    def prepare(self, x, y):
+        """The part of learning that is the same for every hold."""
+        return kernel(self.kind, x, x, self.width)
+
+    def fit(self, x, y, prepared=None):
         self.known, self.mean = x, y.mean()
-        bend = kernel(self.kind, x, x, self.width)
+        bend = self.prepare(x, y) if prepared is None else prepared.copy()
         bend[np.diag_indices(len(bend))] += self.hold
         factor = cho_factor(bend.T, lower=True, overwrite_a=True, check_finite=False)
-        self.weights = cho_solve(factor, (y - self.mean).astype(np.float32), check_finite=False)
+        self.weights = cho_solve(factor, y - self.mean, check_finite=False)
         return self
 
     def predict(self, x):
@@ -305,10 +316,14 @@ class Quick:
     def __init__(self, kind, count, width, hold, seed=0):
         self.kind, self.count, self.width, self.hold, self.seed = kind, count, width, hold, seed
 
-    def fit(self, x, y):
-        self.mean = y.mean()
+    def prepare(self, x, y):
         self.features = self.kind(x.shape[1], self.count, self.width, self.seed)
-        self.weights = ridge(self.features, x, y - self.mean, self.hold)
+        return summed(self.features, x, y - y.mean())
+
+    def fit(self, x, y, prepared=None):
+        self.mean = y.mean()
+        sums = self.prepare(x, y) if prepared is None else prepared
+        self.weights = ridge(sums, y - self.mean, self.hold)
         return self
 
     def predict(self, x):
@@ -332,7 +347,6 @@ def error(name, said, y):
 # @name Settings, chosen the same way for all four
 # @timeout 3600
 from concurrent.futures import ThreadPoolExecutor
-from itertools import product
 
 from scipy.linalg import LinAlgError
 from threadpoolctl import threadpool_limits
@@ -345,8 +359,8 @@ COUNT = {
     "forests": (5000, 50),
 }
 WAYS = ("exact, gaussian", "waves", "exact, laplace", "grids")
-WIDTHS = (0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100)
-HOLDS = (0.001, 0.01, 0.1, 1)
+WIDTHS = (0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100)
+HOLDS = (0.0001, 0.001, 0.01, 0.1, 1, 10)
 
 
 def machine(name, way, width, hold, seed=0):
@@ -364,25 +378,31 @@ def typical(x, way):
     return np.median((off**2 if squared else np.abs(off)).sum(axis=1))
 
 
-def best_setting(name, way, learn=4000, judge=2000):
+def best_setting(name, way, learn=8000, judge=2500):
     """Learn from some rows with each setting, and keep the one that does best on some others. The
     new rows play no part."""
     x, y, *_ = DATA[name]
+    learn = min(learn, len(x) - judge)
     known, held = slice(learn), slice(learn, learn + judge)
 
-    def score(setting):
-        width, hold = setting[0] / typical(x, way), setting[1]
-        try:
-            learned = machine(name, way, width, hold).fit(x[known], y[known])
-        except LinAlgError:  # held back so little that rounding decides
-            return np.inf
-        return error(name, learned.predict(x[held]), y[held])
+    def scores(part):
+        learner, out = machine(name, way, part / typical(x, way), None), []
+        prepared = learner.prepare(x[known], y[known])
+        for hold in HOLDS:
+            learner.hold = hold
+            try:
+                said = learner.fit(x[known], y[known], prepared).predict(x[held])
+            except LinAlgError:  # held back so little that rounding decides
+                out.append(np.inf)
+            else:
+                out.append(error(name, said, y[held]))
+        return out
 
-    settings = list(product(WIDTHS, HOLDS))
-    with threadpool_limits(1), ThreadPoolExecutor(4) as pool:
-        scores = list(pool.map(score, settings))
-    width, hold = settings[int(np.argmin(scores))]
-    return {"width": width / typical(x, way), "hold": hold, "of typical": width}
+    with threadpool_limits(1), ThreadPoolExecutor(3) as pool:
+        table = np.array(list(pool.map(scores, WIDTHS)))
+    part, hold = np.unravel_index(table.argmin(), table.shape)
+    width = WIDTHS[part] / typical(x, way)
+    return {"width": width, "hold": HOLDS[hold], "of typical": WIDTHS[part]}
 
 
 best = {(name, way): best_setting(name, way) for name in DATA for way in WAYS}
@@ -397,24 +417,28 @@ pd.DataFrame([{"data": n, "machine": w} | setting for (n, w), setting in best.it
 | computer use | waves | 0.0014 | 0.001 | 0.03 |
 | computer use | exact, laplace | 0.0071 | 0.01 | 0.1 |
 | computer use | grids | 0.0214 | 0.1 | 0.3 |
-| house prices | exact, gaussian | 0.0526 | 0.1 | 1 |
-| house prices | waves | 0.0526 | 0.1 | 1 |
+| house prices | exact, gaussian | 0.0158 | 0.1 | 0.3 |
+| house prices | waves | 0.0016 | 0.001 | 0.03 |
 | house prices | exact, laplace | 0.0235 | 0.1 | 0.3 |
 | house prices | grids | 0.0785 | 1 | 1 |
-| incomes | exact, gaussian | 0.001 | 0.01 | 0.01 |
-| incomes | waves | 0.001 | 0.001 | 0.01 |
-| incomes | exact, laplace | 0.001 | 0.001 | 0.01 |
-| incomes | grids | 0.0961 | 0.1 | 1 |
-| forests | exact, gaussian | 2.369 | 0.01 | 10 |
-| forests | waves | 2.369 | 0.01 | 10 |
-| forests | exact, laplace | 0.5855 | 0.1 | 3 |
-| forests | grids | 1.952 | 1 | 10 |
+| incomes | exact, gaussian | 0.003 | 0.0001 | 0.03 |
+| incomes | waves | 0.0099 | 0.0001 | 0.1 |
+| incomes | exact, laplace | 0.001 | 0.0001 | 0.01 |
+| incomes | grids | 0.2882 | 1 | 3 |
+| forests | exact, gaussian | 7.106 | 0.1 | 30 |
+| forests | waves | 0.7106 | 0.01 | 3 |
+| forests | exact, laplace | 1.952 | 0.1 | 10 |
+| forests | grids | 5.855 | 0.1 | 30 |
 
 ### As good, and faster?
 
 The times are on one processor, one machine after the other. The exact machine cannot take all
-523,000 patches of forest, since a table of all pairs would fill 1 TB. The paper let it run for 44
+523,000 patches of forest, since a table of all pairs would fill 2 TB. The paper let it run for 44
 hours. Here all four get 20,000 patches, and the features get all of them further down.
+
+For incomes and forests the error is the percent of new rows told wrong. For computer use and house
+prices it is the size of the misses next to the size of the numbers, as in the paper. The file has
+house prices as logarithms, where being 6% off is about a factor of two in the price.
 
 ## As good as the kernel, and how much faster?
 
@@ -469,22 +493,22 @@ table.round({"error": 2, "seconds to learn": 2, "microseconds a new row": 1})
 
 | data | rows | machine | error | seconds to learn | microseconds a new row |
 | --- | --- | --- | --- | --- | --- |
-| computer use | 7373 | exact, gaussian | 3.82 | 1.61 | 33.3 |
-| computer use | 7373 | waves | 4.85 | 0.03 | 1.3 |
-| computer use | 7373 | exact, laplace | 2.63 | 1.68 | 40.5 |
-| computer use | 7373 | grids | 3.04 | 0.49 | 12.3 |
-| house prices | 20506 | exact, gaussian | 6.21 | 28.59 | 319.2 |
-| house prices | 20506 | waves | 6.62 | 0.38 | 12.6 |
-| house prices | 20506 | exact, laplace | 5.81 | 31.18 | 345.9 |
-| house prices | 20506 | grids | 6.39 | 0.13 | 2.1 |
-| incomes | 29305 | exact, gaussian | 16.15 | 68.45 | 419.8 |
-| incomes | 29305 | waves | 16.03 | 0.32 | 7.3 |
-| incomes | 29305 | exact, laplace | 14.1 | 112.3 | 1429 |
-| incomes | 29305 | grids | 16.25 | 0.6 | 13.6 |
-| forests | 20000 | exact, gaussian | 14.44 | 23.49 | 308.3 |
-| forests | 20000 | waves | 15.83 | 5.89 | 116.3 |
-| forests | 20000 | exact, laplace | 12.45 | 34.49 | 527.6 |
-| forests | 20000 | grids | 14.86 | 0.38 | 8.8 |
+| computer use | 7373 | exact, gaussian | 3.82 | 3 | 58.3 |
+| computer use | 7373 | waves | 4.83 | 0.07 | 2.4 |
+| computer use | 7373 | exact, laplace | 2.63 | 4.05 | 71.2 |
+| computer use | 7373 | grids | 3.04 | 0.59 | 15.2 |
+| house prices | 20506 | exact, gaussian | 6.37 | 45.62 | 333.6 |
+| house prices | 20506 | waves | 6.6 | 0.27 | 6.7 |
+| house prices | 20506 | exact, laplace | 5.81 | 44.32 | 331.2 |
+| house prices | 20506 | grids | 6.39 | 0.12 | 2 |
+| incomes | 29305 | exact, gaussian | 14.77 | 122.1 | 608.6 |
+| incomes | 29305 | waves | 15.91 | 0.48 | 9.6 |
+| incomes | 29305 | exact, laplace | 13.45 | 171.2 | 2116 |
+| incomes | 29305 | grids | 15.5 | 0.91 | 15.7 |
+| forests | 20000 | exact, gaussian | 13.76 | 43.05 | 331.8 |
+| forests | 20000 | waves | 16.63 | 9.93 | 121 |
+| forests | 20000 | exact, laplace | 11.24 | 50.9 | 809.3 |
+| forests | 20000 | grids | 13.68 | 0.78 | 11.9 |
 
 ## All the forests
 
@@ -532,17 +556,17 @@ forests.round({"error": 2, "seconds": 0})
 | way | count | rows | error | seconds |
 | --- | --- | --- | --- | --- |
 | grids | 1 | 522911 | 19.41 | 1 |
-| grids | 2 | 522911 | 15.31 | 1 |
-| grids | 5 | 522911 | 10.64 | 4 |
-| grids | 10 | 522911 | 7.11 | 11 |
-| grids | 25 | 522911 | 5.11 | 39 |
-| grids | 50 | 522911 | 3.54 | 94 |
+| grids | 2 | 522911 | 15.31 | 2 |
+| grids | 5 | 522911 | 10.64 | 5 |
+| grids | 10 | 522911 | 7.11 | 12 |
+| grids | 25 | 522911 | 5.11 | 41 |
+| grids | 50 | 522911 | 3.54 | 86 |
 | grids | 50 | 16340 | 13.95 | 0 |
 | grids | 50 | 32681 | 10.93 | 1 |
 | grids | 50 | 65363 | 8.51 | 4 |
-| grids | 50 | 130727 | 6.48 | 11 |
-| grids | 50 | 261455 | 4.81 | 31 |
-| waves | 5000 | 522911 | 13.11 | 87 |
+| grids | 50 | 130727 | 6.48 | 14 |
+| grids | 50 | 261455 | 4.81 | 37 |
+| waves | 5000 | 522911 | 13.1 | 157 |
 
 ## More grids, and more forest
 
@@ -596,11 +620,14 @@ from sklearn.kernel_approximation import Nystroem
 
 
 def by_trees(name):
-    """Boosted trees as they come, but free to grow for longer while a tenth held back improves."""
+    """Boosted trees of three sizes, each growing for as long as a tenth of the rows, held back,
+    improves. The size that does best on that tenth is used."""
     x, y, new_x, new_y = DATA[name]
     kind = HistGradientBoostingClassifier if name in YES_OR_NO else HistGradientBoostingRegressor
-    trees = kind(max_iter=2000, early_stopping=True, random_state=0)
-    return error(name, trees.fit(x, y).predict(new_x), new_y)
+    how = {"learning_rate": 0.2, "max_iter": 500, "early_stopping": True, "random_state": 0}
+    tried = [kind(max_leaf_nodes=size, **how).fit(x, y) for size in (31, 127, 511)]
+    trees = max(tried, key=lambda one: one.validation_score_.max())
+    return error(name, trees.predict(new_x), new_y)
 
 
 def by_known_rows(name):
@@ -617,11 +644,18 @@ def by_known_rows(name):
     return error(name, y.mean() + close.transform(new_x) @ weights, new_y)
 
 
+def by_average(name):
+    """One and the same answer for every new row: the average of the known ones."""
+    _, y, _, new_y = DATA[name]
+    return error(name, np.full(len(new_y), y.mean()), new_y)
+
+
 errors = table.pivot(index="data", columns="machine", values="error").loc[list(DATA)]
 ours = errors[["waves", "grids"]].min(axis=1)
 ours["forests"] = forests["error"].min()
 today = pd.DataFrame(
     {
+        "always the average": [by_average(name) for name in DATA],
         "waves": errors["waves"],
         "as many known rows": [by_known_rows(name) for name in DATA],
         "best random features, all rows": ours,
@@ -633,12 +667,12 @@ today.reset_index().round(2)
 
 **Output**
 
-| data | waves | as many known rows | best random features, all rows | boosted trees, all rows |
-| --- | --- | --- | --- | --- |
-| computer use | 4.85 | 4.6 | 3.04 | 2.68 |
-| house prices | 6.62 | 6.22 | 6.39 | 5.75 |
-| incomes | 16.03 | 16.15 | 16.03 | 12.93 |
-| forests | 15.83 | 14.95 | 3.54 | 4.83 |
+| data | always the average | waves | as many known rows | best random features, all rows | boosted trees, all rows |
+| --- | --- | --- | --- | --- | --- |
+| computer use | 21.47 | 4.83 | 4.6 | 3.04 | 2.71 |
+| house prices | 8.32 | 6.6 | 6.31 | 6.39 | 5.75 |
+| incomes | 25 | 15.91 | 15.23 | 15.5 | 13.57 |
+| forests | 48.65 | 16.63 | 14.82 | 3.54 | 2.23 |
 
 ## The paper, sentence by sentence
 
@@ -668,6 +702,7 @@ by = table.pivot(index="data", columns="machine").loc[list(DATA)]
 quick, whole = ["waves", "grids"], ["exact, gaussian", "exact, laplace"]
 better = by["error"][quick].idxmin(axis=1)
 behind = by["error"][quick].min(axis=1) - by["error"][whole].min(axis=1)
+share = 100 * behind / (today["always the average"] - by["error"][whole].min(axis=1))
 
 
 def times_faster(column):
@@ -696,12 +731,14 @@ claims = pd.DataFrame(
         ),
         (
             "They are as accurate as the machine with the kernel itself",
-            f"the better kind is behind the better kernel by {listed(behind, 2)} points on {FOUR}",
-            word(behind <= 1),
+            f"the better kind is behind the better kernel by {listed(behind, 2)} points on {FOUR}, "
+            f"or {listed(share, 0)}% of what the kernel gains over always answering the average",
+            word((behind <= 1) & (share <= 10)),
         ),
         (
             "They learn much faster",
-            f"{listed(learning[large], 0)} times as fast on {', '.join(large)}",
+            f"{listed(learning[large], 0)} times as fast on {', '.join(large)}; "
+            f"{learning['computer use']:.0f} times on computer use, with fewer rows",
             word(learning[large] >= 10),
         ),
         (
@@ -724,7 +761,7 @@ claims = pd.DataFrame(
         (
             "More forest to learn from keeps helping, by up to 40% for each doubling",
             f"each doubling cuts the errors by {listed(cut, 0)}%",
-            word([*(cut > 0), cut.max() >= 25]),
+            word([*(cut > 0), cut.max() >= 35]),
         ),
     ],
     columns=["the paper says", "here", "verdict"],
@@ -737,16 +774,17 @@ claims
 | the paper says | here | verdict |
 | --- | --- | --- |
 | The more random features, the closer they come to the kernel | the largest miss falls as the count to the power -0.49 for waves and -0.50 for grids; theory says -0.5 | holds |
-| They are as accurate as the machine with the kernel itself | the better kind is behind the better kernel by 0.41, 0.58, 1.93, 2.41 points on computer use, house prices, incomes and forests | in part |
-| They learn much faster | 222, 211, 62 times as fast on house prices, incomes, forests | holds |
-| They are much faster to use on a new row | 3, 152, 57, 35 times as fast on computer use, house prices, incomes and forests | in part |
-| Waves suit smooth problems, and grids suit forests | all the forests: 13.1% wrong with waves, 3.5% with grids; computer use and house prices: 4.85, 6.62 with waves, 3.04, 6.39 with grids | in part |
+| They are as accurate as the machine with the kernel itself | the better kind is behind the better kernel by 0.41, 0.58, 2.05, 2.44 points on computer use, house prices, incomes and forests, or 2, 23, 18, 7% of what the kernel gains over always answering the average | in part |
+| They learn much faster | 356, 134, 55 times as fast on house prices, incomes, forests; 5 times on computer use, with fewer rows | holds |
+| They are much faster to use on a new row | 4, 162, 39, 28 times as fast on computer use, house prices, incomes and forests | in part |
+| Waves suit smooth problems, and grids suit forests | all the forests: 13.1% wrong with waves, 3.5% with grids; computer use and house prices: 4.83, 6.60 with waves, 3.04, 6.39 with grids | in part |
 | A modest number of grids is enough | 19.4, 5.1, 3.5% wrong with 1, 25 and 50 grids | holds |
-| More forest to learn from keeps helping, by up to 40% for each doubling | each doubling cuts the errors by 22, 22, 24, 26, 26% | holds |
+| More forest to learn from keeps helping, by up to 40% for each doubling | each doubling cuts the errors by 22, 22, 24, 26, 26% | in part |
 
 ## Did the paper hold up?
 
-Its main claims were listed, with the marks to pass, before the first result. No mark was changed.
+Its main claims were listed, with the marks to pass, before the first result. Two marks were made
+stricter later, and none easier.
 What differs from the paper, and what was settled later:
 
 - **The exact machine** is ridge regression with the kernel, so that it differs from the random
@@ -757,8 +795,15 @@ What differs from the paper, and what was settled later:
   compared on 20,000 patches, and the random features get all 522,911 after that.
 - **House prices** stand in for the paper's census data with 119 columns, which was not to be had.
   They come from the same census, with 16 columns.
-- **The settings** to choose from were 21 at first. A trial often took the one at the edge, so there
-  are 36 now, for all four machines alike.
+- **The settings** to choose from were 21 at first, and are 66 now, for all four machines alike.
+  They are chosen on 8,000 rows, not 2,000. On incomes three of the machines still take the least
+  firm hold there is, so they might do a little better.
+- **The two stricter marks** came after a code review of the first version. To be as accurate, the
+  random features must also keep nine tenths of what the kernel gains over always answering the
+  average, since a point is a lot for house prices. And one doubling of the forest must cut the
+  errors by 35%, not 25, since the paper says up to 40.
+- **The boosted trees** had one size at first, and lost on the forests. Now the best of three sizes
+  is chosen on a tenth of the rows held back, and they win there too.
 - **The setting for all the forests** was chosen on 50,000 patches in the first full run. There
   three of the four holds do equally well, and it took the least firm one, which is worse on all the
   patches. With it, grids got 4.8% wrong, 25 of them did much worse than 50, and *a modest number of
@@ -807,12 +852,12 @@ main_claims
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
 | The more random features, the closer they come to the kernel | sections 3 and 4 | the largest miss falls as the count to the power -0.49 for waves and -0.50 for grids; theory says -0.5 | holds |  | not tested |
-| They are as accurate as the machine with the kernel itself | abstract; section 5; its table 1 | the better kind is behind the better kernel by 0.41, 0.58, 1.93, 2.41 points on computer use, house prices, incomes and forests | in part | behind today's boosted trees by 0.36, 0.65, 3.10, -1.29 points on computer use, house prices, incomes and forests | in part |
-| They learn much faster | abstract; section 5; its table 1 | 222, 211, 62 times as fast on house prices, incomes, forests | holds |  | not tested |
-| They are much faster to use on a new row | section 1 | 3, 152, 57, 35 times as fast on computer use, house prices, incomes and forests | in part |  | not tested |
-| Waves suit smooth problems, and grids suit forests | section 5; its table 1 | all the forests: 13.1% wrong with waves, 3.5% with grids; computer use and house prices: 4.85, 6.62 with waves, 3.04, 6.39 with grids | in part |  | not tested |
+| They are as accurate as the machine with the kernel itself | abstract; section 5; its table 1 | the better kind is behind the better kernel by 0.41, 0.58, 2.05, 2.44 points on computer use, house prices, incomes and forests, or 2, 23, 18, 7% of what the kernel gains over always answering the average | in part | behind today's boosted trees by 0.33, 0.64, 1.92, 1.31 points on computer use, house prices, incomes and forests | in part |
+| They learn much faster | abstract; section 5; its table 1 | 356, 134, 55 times as fast on house prices, incomes, forests; 5 times on computer use, with fewer rows | holds |  | not tested |
+| They are much faster to use on a new row | section 1 | 4, 162, 39, 28 times as fast on computer use, house prices, incomes and forests | in part |  | not tested |
+| Waves suit smooth problems, and grids suit forests | section 5; its table 1 | all the forests: 13.1% wrong with waves, 3.5% with grids; computer use and house prices: 4.83, 6.60 with waves, 3.04, 6.39 with grids | in part |  | not tested |
 | A modest number of grids is enough | section 5; its figure 3 | 19.4, 5.1, 3.5% wrong with 1, 25 and 50 grids | holds |  | not tested |
-| More forest to learn from keeps helping, by up to 40% for each doubling | section 5; its figure 3 | each doubling cuts the errors by 22, 22, 24, 26, 26% | holds |  | not tested |
+| More forest to learn from keeps helping, by up to 40% for each doubling | section 5; its figure 3 | each doubling cuts the errors by 22, 22, 24, 26, 26% | in part |  | not tested |
 
 ## Use it
 

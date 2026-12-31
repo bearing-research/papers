@@ -5,11 +5,14 @@ from sklearn.kernel_approximation import Nystroem
 
 
 def by_trees(name):
-    """Boosted trees as they come, but free to grow for longer while a tenth held back improves."""
+    """Boosted trees of three sizes, each growing for as long as a tenth of the rows, held back,
+    improves. The size that does best on that tenth is used."""
     x, y, new_x, new_y = DATA[name]
     kind = HistGradientBoostingClassifier if name in YES_OR_NO else HistGradientBoostingRegressor
-    trees = kind(max_iter=2000, early_stopping=True, random_state=0)
-    return error(name, trees.fit(x, y).predict(new_x), new_y)
+    how = {"learning_rate": 0.2, "max_iter": 500, "early_stopping": True, "random_state": 0}
+    tried = [kind(max_leaf_nodes=size, **how).fit(x, y) for size in (31, 127, 511)]
+    trees = max(tried, key=lambda one: one.validation_score_.max())
+    return error(name, trees.predict(new_x), new_y)
 
 
 def by_known_rows(name):
@@ -26,11 +29,18 @@ def by_known_rows(name):
     return error(name, y.mean() + close.transform(new_x) @ weights, new_y)
 
 
+def by_average(name):
+    """One and the same answer for every new row: the average of the known ones."""
+    _, y, _, new_y = DATA[name]
+    return error(name, np.full(len(new_y), y.mean()), new_y)
+
+
 errors = table.pivot(index="data", columns="machine", values="error").loc[list(DATA)]
 ours = errors[["waves", "grids"]].min(axis=1)
 ours["forests"] = forests["error"].min()
 today = pd.DataFrame(
     {
+        "always the average": [by_average(name) for name in DATA],
         "waves": errors["waves"],
         "as many known rows": [by_known_rows(name) for name in DATA],
         "best random features, all rows": ours,

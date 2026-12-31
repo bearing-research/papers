@@ -1,7 +1,6 @@
 # @name Settings, chosen the same way for all four
 # @timeout 3600
 from concurrent.futures import ThreadPoolExecutor
-from itertools import product
 
 from scipy.linalg import LinAlgError
 from threadpoolctl import threadpool_limits
@@ -14,8 +13,8 @@ COUNT = {
     "forests": (5000, 50),
 }
 WAYS = ("exact, gaussian", "waves", "exact, laplace", "grids")
-WIDTHS = (0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100)
-HOLDS = (0.001, 0.01, 0.1, 1)
+WIDTHS = (0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100)
+HOLDS = (0.0001, 0.001, 0.01, 0.1, 1, 10)
 
 
 def machine(name, way, width, hold, seed=0):
@@ -33,25 +32,31 @@ def typical(x, way):
     return np.median((off**2 if squared else np.abs(off)).sum(axis=1))
 
 
-def best_setting(name, way, learn=4000, judge=2000):
+def best_setting(name, way, learn=8000, judge=2500):
     """Learn from some rows with each setting, and keep the one that does best on some others. The
     new rows play no part."""
     x, y, *_ = DATA[name]
+    learn = min(learn, len(x) - judge)
     known, held = slice(learn), slice(learn, learn + judge)
 
-    def score(setting):
-        width, hold = setting[0] / typical(x, way), setting[1]
-        try:
-            learned = machine(name, way, width, hold).fit(x[known], y[known])
-        except LinAlgError:  # held back so little that rounding decides
-            return np.inf
-        return error(name, learned.predict(x[held]), y[held])
+    def scores(part):
+        learner, out = machine(name, way, part / typical(x, way), None), []
+        prepared = learner.prepare(x[known], y[known])
+        for hold in HOLDS:
+            learner.hold = hold
+            try:
+                said = learner.fit(x[known], y[known], prepared).predict(x[held])
+            except LinAlgError:  # held back so little that rounding decides
+                out.append(np.inf)
+            else:
+                out.append(error(name, said, y[held]))
+        return out
 
-    settings = list(product(WIDTHS, HOLDS))
-    with threadpool_limits(1), ThreadPoolExecutor(4) as pool:
-        scores = list(pool.map(score, settings))
-    width, hold = settings[int(np.argmin(scores))]
-    return {"width": width / typical(x, way), "hold": hold, "of typical": width}
+    with threadpool_limits(1), ThreadPoolExecutor(3) as pool:
+        table = np.array(list(pool.map(scores, WIDTHS)))
+    part, hold = np.unravel_index(table.argmin(), table.shape)
+    width = WIDTHS[part] / typical(x, way)
+    return {"width": width, "hold": HOLDS[hold], "of typical": WIDTHS[part]}
 
 
 best = {(name, way): best_setting(name, way) for name in DATA for way in WAYS}

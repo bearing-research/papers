@@ -16,6 +16,7 @@ by = table.pivot(index="data", columns="machine").loc[list(DATA)]
 quick, whole = ["waves", "grids"], ["exact, gaussian", "exact, laplace"]
 better = by["error"][quick].idxmin(axis=1)
 behind = by["error"][quick].min(axis=1) - by["error"][whole].min(axis=1)
+share = 100 * behind / (today["always the average"] - by["error"][whole].min(axis=1))
 
 
 def times_faster(column):
@@ -44,12 +45,14 @@ claims = pd.DataFrame(
         ),
         (
             "They are as accurate as the machine with the kernel itself",
-            f"the better kind is behind the better kernel by {listed(behind, 2)} points on {FOUR}",
-            word(behind <= 1),
+            f"the better kind is behind the better kernel by {listed(behind, 2)} points on {FOUR}, "
+            f"or {listed(share, 0)}% of what the kernel gains over always answering the average",
+            word((behind <= 1) & (share <= 10)),
         ),
         (
             "They learn much faster",
-            f"{listed(learning[large], 0)} times as fast on {', '.join(large)}",
+            f"{listed(learning[large], 0)} times as fast on {', '.join(large)}; "
+            f"{learning['computer use']:.0f} times on computer use, with fewer rows",
             word(learning[large] >= 10),
         ),
         (
@@ -72,7 +75,7 @@ claims = pd.DataFrame(
         (
             "More forest to learn from keeps helping, by up to 40% for each doubling",
             f"each doubling cuts the errors by {listed(cut, 0)}%",
-            word([*(cut > 0), cut.max() >= 25]),
+            word([*(cut > 0), cut.max() >= 35]),
         ),
     ],
     columns=["the paper says", "here", "verdict"],

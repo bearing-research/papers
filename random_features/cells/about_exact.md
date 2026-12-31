@@ -6,4 +6,4 @@ features are as many as in the paper: 300 waves or 350 grids for computer use, 5
 prices and incomes, 5,000 or 50 for forests.
 
 How far closeness reaches, and how firmly the weights are held back, are chosen on rows held back
-from the ones to learn from, with the same 36 settings for each machine.
+from the ones to learn from, with the same 66 settings for each machine.

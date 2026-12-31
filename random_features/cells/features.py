@@ -53,17 +53,24 @@ class Binning:
         return sparse.csr_matrix((value, (rows[there], columns[there])), (len(x), start))
 
 
-def ridge(features, x, y, hold):
-    """Ridge regression on the features of x: least squares, with the weights held back."""
+def summed(features, x, y):
+    """What ridge regression needs to know of the rows, however firmly the weights are held."""
     if features.mostly_empty:
-        seen = features(x)
-        size = seen.shape[1]
-        bend = LinearOperator((size, size), lambda w: seen.T @ (seen @ w) + hold * w)
-        return cg(bend, seen.T @ y, rtol=1e-4, maxiter=500)[0]
+        return features(x)
     size = len(features.shifts)
-    bend, pull = hold * np.eye(size, dtype=np.float32), np.zeros(size, np.float32)
+    inner, pull = np.zeros((size, size)), np.zeros(size)
     for some in np.array_split(np.arange(len(x)), len(x) // 20000 + 1):
-        seen = features(x[some]).astype(np.float32)
-        bend += seen.T @ seen
-        pull += seen.T @ y[some].astype(np.float32)
-    return cho_solve(cho_factor(bend), pull)
+        seen = features(x[some])
+        inner += seen.T @ seen
+        pull += seen.T @ y[some]
+    return inner, pull
+
+
+def ridge(sums, y, hold):
+    """Ridge regression: least squares, with the weights held back."""
+    if sparse.issparse(sums):
+        size = sums.shape[1]
+        bend = LinearOperator((size, size), lambda w: sums.T @ (sums @ w) + hold * w)
+        return cg(bend, sums.T @ y, rtol=1e-4, maxiter=500)[0]
+    inner, pull = sums
+    return cho_solve(cho_factor(inner + hold * np.eye(len(inner)), overwrite_a=True), pull)
