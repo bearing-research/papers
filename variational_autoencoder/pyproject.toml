@@ -1,0 +1,17 @@
+[project]
+name = "variational-autoencoder"
+version = "0.1.0"
+description = "Kingma and Welling's Auto-Encoding Variational Bayes (ICLR 2014), rebuilt in JAX and checked against the paper"
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow>=18.0.0",
+    "orjson>=3.10.0",
+    "cloudpickle>=3.0.0",
+    "numpy>=2.0.0",
+    "pandas>=2.0.0",
+    "scipy>=1.14.0",
+    "jax>=0.7.0",
+    "matplotlib>=3.9.0",
+]
+
+[tool.uv]
