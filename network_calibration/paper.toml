@@ -4,6 +4,6 @@ venue = "ICML"
 year = 2017
 link = "https://arxiv.org/abs/1706.04599"
 topics = ["Neural networks", "Uncertainty"]
-finding = "The simple fix still works, and 50 labelled images do most of it. Of four networks from 2021 on, three are not sure enough, where the paper's were too sure."
+finding = "The simple fix still works. On CIFAR 50 labelled images do most of it, but on two networks that were hardly off 50 make it worse. Of four networks from 2021 on, three are not sure enough, where the paper's were too sure."
 download = "39 MB"
 time = "about two minutes"

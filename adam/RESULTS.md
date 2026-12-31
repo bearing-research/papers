@@ -20,10 +20,10 @@ goes wrong.
 - On film reviews Adam matches AdaGrad, but not by leaving SGD far behind. The paper's figure has
   SGD about 45% higher. Here, with its momentum and step size searched, it is 4% higher, and all
   three get 11.4% of new reviews wrong.
-- On a network, Adam gains on AdaGrad and ties with it after 15 passes. The other three end at
-  least 30% higher. The paper's figure runs for 200 passes, and most of Adam's lead comes later.
+- On a network, Adam does not pull ahead of the rest. The paper's figure runs for 200 passes, and
+  after 50 its Adam is already 17% below the next best. Here, after 50, AdaGrad is 13% below Adam.
 - The usual step size, 0.001, is within 3% of the best on the two simple problems. On the network
-  a smaller one, 0.0003, ends 38% lower.
+  a smaller one, 0.0003, ends at a third of its cost.
 - Its other two claims that could be tested hold. Give each weight's gradient its own scale, and
   nothing changes, until gradients get about a million times smaller. And without its correction,
   the network that draws digits trains badly at three of five step sizes when beta2 is 0.9999.
@@ -36,7 +36,7 @@ on how they are tuned was shown by [Choi et al. (2019)](https://arxiv.org/abs/19
 [Schmidt, Schneider and Hennig (2021)](https://arxiv.org/abs/2007.01547), on much larger
 problems.
 
-Press **Run All**. The first run downloads 53 MB. The rest takes about 26 minutes on four cores.
+Press **Run All**. The first run downloads 53 MB. The rest takes about 50 minutes on four cores.
 
 ## Five ways to take a step
 
@@ -461,9 +461,10 @@ tuning.reset_index()
 ## A network with dropout
 
 Two layers of 1,000, with half of the numbers inside left out at random. The paper trained for 200
-passes over the digits, and this trains for 15. Each method tries four step sizes for three
-passes, and its best two go on to the end. Its AdaDelta, the slowest in the figure, may have had
-less tuning: here it gets its step size searched like the others.
+passes over the digits, and this trains for 50, by which its figure has Adam clearly ahead. Each
+method tries four step sizes for three passes, and its best two go on to the end. The paper's
+AdaDelta, the slowest in the figure, may have had less tuning: here it gets its step size searched
+like the others.
 
 ## A network with dropout
 
@@ -546,7 +547,7 @@ TRIES = {
     "SGD, momentum 0.9": (0.01, 0.03, 0.1, 0.3),
     "Adam": (0.0001, 0.0003, 0.001, 0.003),
 }
-SHORT, LONG = 3, 15
+SHORT, LONG = 3, 50
 jobs = [(method, size) for method, sizes in TRIES.items() for size in sizes]
 
 
@@ -586,10 +587,10 @@ network
 | AdaGrad | 0.01 | 13 | 0.03285 | 1.55 |
 | AdaGrad | 0.01 | 14 | 0.02946 | 1.54 |
 | AdaGrad | 0.01 | 15 | 0.02839 | 1.62 |
-| AdaGrad | 0.03 | 1 | 0.539 | 4.5 |
-| AdaGrad | 0.03 | 2 | 0.186 | 3.24 |
+| AdaGrad | 0.01 | 16 | 0.02665 | 1.59 |
+| AdaGrad | 0.01 | 17 | 0.02482 | 1.56 |
 
-*…showing 20 of 180 rows*
+*…showing 20 of 530 rows*
 
 ## The network at the end
 
@@ -597,32 +598,32 @@ network
 
 ```python
 # @name The network at the end
-# Its figure 2a, read off the drawing: training cost after 15 passes, and after all 200.
+# Its figure 2a, read off the drawing: training cost after 50 passes, and after all 200.
 PAPER_FIGURE_2 = {
-    "Adam": (0.052, 0.0065),
-    "SGD": (0.067, 0.0104),
-    "AdaDelta": (0.085, 0.0129),
-    "RMSProp": (0.051, 0.0150),
-    "AdaGrad": (0.061, 0.0168),
+    "Adam": (0.0218, 0.0065),
+    "SGD": (0.0302, 0.0104),
+    "AdaDelta": (0.0383, 0.0129),
+    "RMSProp": (0.0263, 0.0150),
+    "AdaGrad": (0.0336, 0.0168),
 }
 deep_runs = network.assign(who=network["method"].map(family))
 finished = deep_runs[deep_runs["pass"] == LONG]
 network_table = finished.loc[finished.groupby("who")["cost"].idxmin()].sort_values("cost")
 network_table = network_table.set_index("who")[["size", "cost", "wrong on new, %"]]
-for place, at in enumerate((15, 200)):
+for place, at in enumerate((50, 200)):
     network_table[f"the paper, after {at}"] = {k: v[place] for k, v in PAPER_FIGURE_2.items()}
 network_table.reset_index().round(4)
 ```
 
 **Output**
 
-| who | size | cost | wrong on new, % | the paper, after 15 | the paper, after 200 |
+| who | size | cost | wrong on new, % | the paper, after 50 | the paper, after 200 |
 | --- | --- | --- | --- | --- | --- |
-| AdaGrad | 0.01 | 0.0284 | 1.62 | 0.061 | 0.0168 |
-| Adam | 0.0003 | 0.0289 | 1.62 | 0.052 | 0.0065 |
-| AdaDelta | 1 | 0.0385 | 1.63 | 0.085 | 0.0129 |
-| RMSProp | 0.0003 | 0.0407 | 1.75 | 0.051 | 0.015 |
-| SGD | 0.03 | 0.041 | 1.71 | 0.067 | 0.0104 |
+| AdaGrad | 0.01 | 0.0081 | 1.51 | 0.0336 | 0.0168 |
+| Adam | 0.0003 | 0.0093 | 1.5 | 0.0218 | 0.0065 |
+| AdaDelta | 0.3 | 0.0103 | 1.53 | 0.0383 | 0.0129 |
+| SGD | 0.03 | 0.0119 | 1.33 | 0.0302 | 0.0104 |
+| RMSProp | 0.0003 | 0.016 | 1.65 | 0.0263 | 0.015 |
 
 ## The network, pass by pass
 
@@ -1097,14 +1098,14 @@ claims
 | There, both do better than AdaGrad, with steps that shrink as 1/√t | AdaGrad 0.297 | holds |
 | Film reviews: Adam does as well as AdaGrad | Adam 0.251, AdaGrad 0.252 | holds |
 | There, both beat SGD by a large margin (its figure: by about 45%) | SGD 0.261: 4% above Adam | does not hold |
-| A network with dropout: Adam ends with the lowest cost of five methods | after 15 passes, not its 200: AdaGrad 0.028, Adam 0.029, AdaDelta 0.038, RMSProp 0.041, SGD 0.041 | does not hold |
-| The settings it gives, 0.001 first of all, are good ones | their cost against Adam's best step size: +1% on digits, +3% on reviews, +60% on network | in part |
+| A network with dropout: Adam ends with the lowest cost of five methods | after 50 passes, not its 200: AdaGrad 0.008, Adam 0.009, AdaDelta 0.010, SGD 0.012, RMSProp 0.016 | does not hold |
+| The settings it gives, 0.001 first of all, are good ones | their cost against Adam's best step size: +1% on digits, +3% on reviews, +205% on network | in part |
 | Rescaling each weight's gradient changes nothing | cost +0.00% with factors of 0.01 to 100; SGD's +105% | holds |
 | Its correction matters when beta2 is close to 1 | at 0.9999, 3 of 5 step sizes end within 10% of the best with it, 1 without; best cost 114.9 and 122.6 | holds |
 
 ## Did the paper hold up?
 
-Its main claims were listed, with the marks to pass, before the first result. Four things were
+Its main claims were listed, with the marks to pass, before the first result. Five things were
 settled later. None of them makes a verdict better for the paper:
 
 - A smaller step size, 0.0003, joined the grid, as Adam's best was at its edge.
@@ -1113,9 +1114,11 @@ settled later. None of them makes a verdict better for the paper:
 - On new digits, each of the other four methods must get at least 0.1 points more wrong than Adam.
   At first Adam only had to come within 0.1 points of the best, which most of them do.
 - On film reviews, errors on new reviews are held to the same marks as the costs.
+- The network trains for 50 passes. At first it was 15, where Adam and AdaGrad tied. That was not
+  fair to the paper, as after 15 its own figure does not have Adam ahead either.
 
-On the network Adam misses its mark by little. Its cost had to be the lowest, and AdaGrad's is 2%
-lower, which is a tie.
+On the network each method ran once at each step size, so AdaGrad's lead of 13% may be luck. But
+Adam's cost had to be the lowest, and it is not.
 
 A cell that says *not tested* is one that this notebook cannot answer: convolutional networks take
 hours on four cores, and SFO is other people's code. The proof that Adam always gets there is not
@@ -1218,8 +1221,8 @@ main_claims
 | --- | --- | --- | --- | --- | --- |
 | Adam matches SGD with momentum on digits, and both are faster than AdaGrad | section 6.1; its figure 1 | Adam 0.245, SGD 0.245, AdaGrad 0.297 | holds | with steps that do not shrink: Adam 0.248, SGD 0.249, AdaGrad 0.246 | in part |
 | On sparse data it matches AdaGrad, and both beat SGD by a large margin | section 6.1; its figure 1 | Adam 0.251, AdaGrad 0.252, SGD 0.261 | in part | new reviews wrong: Adam 11.4%, AdaGrad 11.4%, SGD 11.4% | in part |
-| It trains a network with dropout better than four other methods | section 6.2; its figure 2 | after 15 passes, not its 200: AdaGrad 0.028, Adam 0.029, AdaDelta 0.038, RMSProp 0.041, SGD 0.041 | does not hold | new digits wrong: AdaGrad 1.62%, Adam 1.62%, AdaDelta 1.63%, RMSProp 1.75%, SGD 1.71% | in part |
-| It needs little tuning, and its usual settings are good | abstract; its algorithm 1 | their cost against Adam's best step size: +1% on digits, +3% on reviews, +60% on network | in part | 11 of 40 step sizes are good with Adam, 10 with the next method | does not hold |
+| It trains a network with dropout better than four other methods | section 6.2; its figure 2 | after 50 passes, not its 200: AdaGrad 0.008, Adam 0.009, AdaDelta 0.010, SGD 0.012, RMSProp 0.016 | does not hold | new digits wrong: AdaGrad 1.51%, Adam 1.50%, AdaDelta 1.53%, SGD 1.33%, RMSProp 1.65% | in part |
+| It needs little tuning, and its usual settings are good | abstract; its algorithm 1 | their cost against Adam's best step size: +1% on digits, +3% on reviews, +205% on network | in part | 11 of 40 step sizes are good with Adam, 10 with the next method | does not hold |
 | It does not matter how the gradients are scaled | abstract; section 2.1 | cost +0.00% with factors of 0.01 to 100; SGD's +105% | holds |  | not tested |
 | Its correction is needed when beta2 is close to 1 | section 6.4; its figure 4 | at 0.9999, 3 of 5 step sizes end within 10% of the best with it, 1 without; best cost 114.9 and 122.6 | holds |  | not tested |
 | It trains convolutional networks far faster than AdaGrad | section 6.3; its figure 3 |  | not tested |  | not tested |

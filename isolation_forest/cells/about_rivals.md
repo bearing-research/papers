@@ -9,4 +9,5 @@ added up
 
 Below, the area under the curve: the chance that an anomaly scores higher than an ordinary row. 1 is
 perfect, 0.5 is guessing. As in the paper, LOF sits out the largest tables, and the random forest
-all but the smallest.
+all but the smallest. LOF is thrown off by equal rows, and its library warns of that on some of the
+tables, so its scores may be lower than it deserves.

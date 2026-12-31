@@ -4,6 +4,6 @@ venue = "ICLR"
 year = 2017
 link = "https://arxiv.org/abs/1611.03530"
 topics = ["Neural networks", "Generalization"]
-finding = "Plain networks do learn 50,000 random labels by heart, and with right labels regularization hardly matters. With 40% of the labels made random it does: the best strength halves the error of a kernel that learns from 8,000 digits, from 10.7% to 5.4%."
+finding = "Plain networks do learn 50,000 random labels by heart, and with right labels regularization hardly matters. With 40% of the labels made random it does: the best strength halves the error of a kernel that learns from 8,000 digits, from 10.7% to 5.4%. Its convolutional networks are not tested."
 download = "155 MB"
 time = "about twenty minutes"

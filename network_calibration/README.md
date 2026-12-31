@@ -21,8 +21,9 @@ Calibration error (ECE), as trained and after temperature scaling:
 | ImageNet, DenseNet-161 | 6.3% to 2.0% | 5.7% to 1.9% |
 | ImageNet, ConvNeXt-B (2022) | | 9.4% to 2.3% |
 
-- **Fifty labelled images do most of the work.** The paper learns the temperature from about
-  5,000. With 50, the average error on CIFAR-100 is already down to 3 to 4%.
+- **On CIFAR, fifty labelled images do most of the work.** The paper learns the temperature from
+  about 5,000. With 50, the average error on CIFAR-100 is already down to 3 to 4%. The two networks
+  that were off by less than 3% get worse with 50, and it takes 200 to help them.
 - **Most of the paper's best results are as low as luck allows.** A perfectly calibrated
   network scores 0.5 to 1% on 10,000 images, and nine of the paper's twelve results are no
   higher than such a network would get.

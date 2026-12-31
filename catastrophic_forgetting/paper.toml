@@ -4,6 +4,6 @@ venue = "PNAS"
 year = 2017
 link = "https://arxiv.org/abs/1612.00796"
 topics = ["Neural networks", "Continual learning"]
-finding = "It works on the paper's test, and so does filling the same memory with old pictures. On clothes instead of digits it falls well behind them, and on digits learned two at a time it fails."
+finding = "It works on the paper's test, and so does filling the same memory with old pictures. On clothes instead of digits it falls well behind them, and on digits learned two at a time it fails. The ten Atari games, half of the paper, are not tested."
 download = "42 MB"
 time = "about ten minutes"

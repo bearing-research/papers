@@ -6,7 +6,7 @@ running means of its past gradients and of their squares. It became the usual wa
 networks. Adam and the four methods it was compared with, written out in NumPy, compared again on
 the paper's data with the step size searched for each, and then tried where the paper did not look.
 
-The first run downloads 53 MB. The rest takes about 26 minutes on four cores.
+The first run downloads 53 MB. The rest takes about 50 minutes on four cores.
 
 ## What came out
 
@@ -20,19 +20,19 @@ own are read off its figures. It trains on the reviews for about 175 passes, thi
 | Digits, steps do not shrink | 0.248 | 0.249 | 0.246 | 0.256 | |
 | Film reviews, the paper | 0.24 | 0.35 | 0.245 | 0.26 | |
 | Film reviews, the better of both ways | 0.251 | 0.261 | 0.252 | 0.273 | |
-| Network, the paper after 15 passes | 0.052 | 0.067 | 0.061 | 0.051 | 0.085 |
-| Network, 15 passes | 0.029 | 0.041 | 0.028 | 0.041 | 0.038 |
+| Network, the paper after 50 passes | 0.022 | 0.030 | 0.034 | 0.026 | 0.038 |
+| Network, 50 passes | 0.009 | 0.012 | 0.008 | 0.016 | 0.010 |
 
 - **AdaGrad is slow on digits because its steps are shrunk twice.** The paper divides every step by
   the root of the count of steps. AdaGrad already does that itself. Without the extra shrinking it
   matches Adam, on digits and on reviews, and gets there sooner.
 - **SGD is not far behind on sparse data.** With its momentum and step size searched it ends 4%
   above Adam, where the paper's figure has about 45%. All three get 11.4% of new reviews wrong.
-- **On a network, Adam and AdaGrad tie after 15 passes.** AdaGrad leads until then, and Adam is
-  gaining on it. The paper trains for 200 passes, and most of Adam's lead there comes later, so
-  this checks only the start.
+- **On a network, Adam does not pull ahead.** The paper trains for 200 passes, and after 50 its Adam
+  is already 17% below the next best. Here AdaGrad leads from the start and ends 13% below Adam. On
+  new digits all five are within 0.4 points of each other.
 - **The usual step size, 0.001, is good but not always best.** It is within 3% on the two simple
-  problems. On the network, 0.0003 ends 38% lower.
+  problems. On the network, 0.0003 ends at a third of its cost.
 - **Other methods are as forgiving.** Of 40 step sizes, 11 are good with Adam and 10 with SGD.
 - **Scale does not matter, down to a point.** A scale of its own for each weight, 0.01 to 100,
   changes nothing. Gradients a million times smaller raise the cost by 17%, as epsilon takes over.

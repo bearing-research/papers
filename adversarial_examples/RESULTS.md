@@ -951,24 +951,20 @@ curves = side_by_side(
     by_size,
     [(kind[n], test_x[:1000], test_y[:1000]) for kind in (maxouts, defended) for n in range(2)],
 )
-fig, axes = plt.subplots(1, 2, figsize=(8, 3.8), sharey=True)
-for i, (ax, kind) in enumerate(zip(axes, drawn, strict=True)):
+fig, (left, right) = plt.subplots(1, 2, figsize=(8, 3.8), sharey=True)
+for i, (ax, kind) in enumerate(zip((left, right), drawn, strict=True)):
     for way, color, style in (("one step", "C0", "-"), ("forty small steps", "C1", "--")):
         mean = np.mean([curve[way] for curve in curves[2 * i : 2 * i + 2]], axis=0)
         ax.plot(EACH, mean, style, color=color, marker="o", label=way)
     ax.set_title(kind)
     ax.set_xlabel("how far every pixel may move")
-axes[0].set_ylabel("wrong, %")
-axes[0].legend(loc="lower right")
+left.set_ylabel("wrong, %")
+left.legend(loc="lower right")
 fig.tight_layout()
 fig
 ```
 
 ![cell output](results/3.png)
-
-```text title="stderr"
-Arrow serialization of 'axes' (ndarray) failed (Could not convert <Axes: title={'left': 'dropout alone'}, xlabel='how far every pixel may move', ylabel='wrong, %'> with type Axes: did not recognize Python value type when inferring an Arrow data type); falling back to pickle. Downstream cells expecting tabular shape will break.
-```
 
 ## Asking twelve networks, asking about noise, and a ruler
 

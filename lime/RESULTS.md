@@ -1293,7 +1293,7 @@ gain_error = gain.std() / len(gain) ** 0.5
 
 shared = steady.groupby(["reviews of", "model", "samples"])[["as in the paper", "constant fitted"]]
 shared = shared.mean().unstack("samples")
-as_they_are, as_written = (row for _, row in posts_table.iterrows())
+as_they_are, as_written = (row for _, row in posts_table.set_index("posts").iterrows())
 
 claims = pd.DataFrame(
     [
@@ -1352,11 +1352,6 @@ claims
 | With LIME, the submodular pick beats a random pick, most of all when few are seen | +5.6 points at 5 seen (standard error 1.9), +3.7 at 10 | holds |
 | It is fairly robust to its own sampling | two runs share 7.9 to 9.2 of 10 words | in part |
 | A model right on 94% of posts is right on 57% of web pages on the same subjects | 93.9% and 54.9% | holds |
-
-```text title="stderr"
-Arrow serialization of 'as_they_are' (Series) failed (("Expected bytes, got a 'float' object", 'Conversion failed for column 0 with type object')); falling back to JSON-tagged-arrow. Direct-Arrow consumers (DuckDB/Polars) won't be able to read this artifact.
-Arrow serialization of 'as_written' (Series) failed (("Expected bytes, got a 'float' object", 'Conversion failed for column 1 with type object')); falling back to JSON-tagged-arrow. Direct-Arrow consumers (DuckDB/Polars) won't be able to read this artifact.
-```
 
 ## Did the paper hold up?
 

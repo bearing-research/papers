@@ -388,7 +388,7 @@ runs
 | Renormalization trick | Citeseer | the paper's | 0 | 71.5 | 192 |
 | 1st-order term only | Citeseer | the paper's | 0 | 68.5 | 200 |
 | Multi-layer perceptron | Citeseer | the paper's | 0 | 35.3 | 25 |
-| Chebyshev filter, K=3 | Cora | the paper's | 0 | 79.2 | 80 |
+| Chebyshev filter, K=3 | Cora | the paper's | 0 | 77.6 | 61 |
 | Chebyshev filter, K=2 | Cora | the paper's | 0 | 80.8 | 151 |
 | 1st-order model | Cora | the paper's | 0 | 79.2 | 170 |
 | Single parameter | Cora | the paper's | 0 | 78.8 | 131 |
@@ -527,7 +527,7 @@ table_3
 
 | model | Citeseer_paper | Citeseer_here | Cora_paper | Cora_here | Pubmed_paper | Pubmed_here |
 | --- | --- | --- | --- | --- | --- | --- |
-| Chebyshev filter, K=3 | 69.8 | 69.7 | 79.5 | 79.3 | 74.4 | 74.1 |
+| Chebyshev filter, K=3 | 69.8 | 69.7 | 79.5 | 79.2 | 74.4 | 74.1 |
 | Chebyshev filter, K=2 | 69.6 | 69.5 | 81.2 | 81.8 | 73.8 | 74.6 |
 | 1st-order model | 68.3 | 70.6 | 80 | 80 | 77.5 | 78 |
 | Single parameter | 69.3 | 69.4 | 79.2 | 79.2 | 77.4 | 77.4 |
@@ -691,13 +691,79 @@ draw_models(runs, PAPER_TABLE_3)
 
 ![cell output](results/1.png)
 
+## Does its time grow with the links?
+
+The paper times one round of training on random graphs with twice as many links as nodes, from a
+thousand links to ten million. The nodes have no words, and the network learns 16 numbers for
+each. A round is the way forward, the loss and the way back. Most of it runs on one core here.
+
+The work for each link is always the same, but from 100,000 links to ten million a link takes
+nearly three times as long, as the numbers no longer fit in the processor's own memory. The paper's
+figure, from slower code, shows no such bend.
+
+This was added later, as a test of the claim that time grows in line with the links, with a mark
+set before: time as links to a power of at most 1.2. It came out at 1.22. As that says more about
+the processor than about the method, the table of main claims leaves the claim untested.
+
+## One round of training, from a thousand links to ten million
+
+<sub>**kind** python</sub>
+
+```python
+# @name One round of training, from a thousand links to ten million
+import time
+
+
+def one_round(matrix, first, second):
+    """Forward, loss and backward on a graph whose nodes hold no words. Every node counts as
+    the first kind, as in the paper: the answer does not matter, only the time."""
+    hidden = np.maximum(matrix @ first, 0)
+    error = softmax(matrix @ (hidden @ second))
+    loss = -np.log(error[:, 0] + 1e-30).mean()
+    error[:, 0] -= 1
+    sent = matrix.T @ (error / len(error))
+    return loss, matrix.T @ (sent @ second.T * (hidden > 0)), hidden.T @ sent
+
+
+def time_a_round(count, seed=0, rounds=7):
+    """The middle time of a round on a random graph with this many links."""
+    random, nodes = np.random.default_rng(seed), count // 2
+    ends = random.integers(0, nodes, (2, count))
+    links = sp.coo_matrix((np.ones(count, np.float32), ends), (nodes, nodes)).tocsr()
+    matrix = normalized(links + links.T + sp.identity(nodes, dtype=np.float32, format="csr"))
+    first = 0.1 * random.standard_normal((nodes, HIDDEN), np.float32)
+    second = 0.1 * random.standard_normal((HIDDEN, 2), np.float32)
+    took = []
+    for _ in range(rounds):
+        start = time.perf_counter()
+        one_round(matrix, first, second)
+        took.append(time.perf_counter() - start)
+    return np.median(took)
+
+
+scaling = pd.DataFrame({"links": [10**n for n in range(3, 8)]})
+scaling["seconds a round"] = [time_a_round(count) for count in scaling["links"]]
+scaling["millionths of a second a link"] = 1e6 * scaling["seconds a round"] / scaling["links"]
+scaling.round(4)
+```
+
+**Output**
+
+| links | seconds a round | millionths of a second a link |
+| --- | --- | --- |
+| 1000 | 0.0001 | 0.1436 |
+| 10000 | 0.0009 | 0.095 |
+| 100000 | 0.0085 | 0.0848 |
+| 1000000 | 0.1316 | 0.1316 |
+| 10000000 | 2.359 | 0.2359 |
+
 ## The paper's sentences
 
 Each verdict is the result of a comparison in the cell below, so it follows the numbers
 upstream. "In part" means on some of the three networks, or by one of two ways to count.
 
 Not checked: the fourth data set, NELL, whose files are not in the same place; training
-times; and the paper's appendix on deeper networks.
+times on these networks; and the paper's appendix on deeper networks.
 
 ## What the paper says, checked
 

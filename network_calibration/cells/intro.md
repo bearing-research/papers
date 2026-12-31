@@ -17,7 +17,8 @@ enough, and whether networks from up to 2023 still behave this way.
 - One number does fix the paper's networks. On CIFAR-100 the error falls from 12 to 21% to
   between 1 and 2.5%, and on ImageNet the paper's two networks come out within about one
   point of its table.
-- Fifty labelled images do most of the work: on CIFAR-100 the average error is 3 to 4%.
+- On CIFAR, fifty labelled images do most of the work: on CIFAR-100 the average error is 3 to 4%.
+  On the two networks that were off by less than 3%, fifty make it worse, and it takes 200 to help.
 - Nine of the paper's twelve results for temperature scaling are as low as a perfectly
   calibrated network would score by luck. Below that, a lower number says nothing.
 - Newer networks are off in other ways. Of the four from 2021 on, three are less sure than

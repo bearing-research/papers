@@ -74,7 +74,7 @@ TRIES = {
     "SGD, momentum 0.9": (0.01, 0.03, 0.1, 0.3),
     "Adam": (0.0001, 0.0003, 0.001, 0.003),
 }
-SHORT, LONG = 3, 15
+SHORT, LONG = 3, 50
 jobs = [(method, size) for method, sizes in TRIES.items() for size in sizes]
 
 
