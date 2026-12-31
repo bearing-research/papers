@@ -32,4 +32,15 @@ def time_a_round(count, seed=0, rounds=7):
 scaling = pd.DataFrame({"links": [10**n for n in range(3, 8)]})
 scaling["seconds a round"] = [time_a_round(count) for count in scaling["links"]]
 scaling["millionths of a second a link"] = 1e6 * scaling["seconds a round"] / scaling["links"]
+
+
+def power(some):
+    """Time grows as links to this power."""
+    return np.polyfit(np.log(some["links"]), np.log(some["seconds a round"]), 1)[0]
+
+
+growth = {
+    "from 1,000 links": power(scaling),
+    "from 100,000 links": power(scaling[scaling["links"] >= 100_000]),
+}
 scaling.round(4)

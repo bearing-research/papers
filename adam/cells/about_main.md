@@ -13,7 +13,9 @@ settled later. None of them makes a verdict better for the paper:
   fair to the paper, as after 15 its own figure does not have Adam ahead either.
 
 On the network each method ran once at each step size, so AdaGrad's lead of 13% may be luck. But
-Adam's cost had to be the lowest, and it is not.
+Adam's cost had to be the lowest, and it is not. Sizes dropped after three passes could have caught
+up later, so for each method the next smaller one than its best was trained for all 50 passes too,
+outside this notebook. All ended higher: Adam at 0.0001 has 0.0110.
 
 A cell that says *not tested* is one that this notebook cannot answer: convolutional networks take
 hours on four cores, and SFO is other people's code. The proof that Adam always gets there is not

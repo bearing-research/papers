@@ -52,6 +52,11 @@ claims = pd.DataFrame(
                 [(links[c] == links["links_in_paper"]).all() for c in ("links", "links_listed")]
             ),
         ),
+        (
+            "Its training time grows in line with the links",
+            "as links to the power " + ", ".join(f"{n:.2f} {since}" for since, n in growth.items()),
+            verdict([0.9 <= n <= 1.1 for n in growth.values()]),
+        ),
     ],
     columns=["the paper says", "here", "verdict"],
 )

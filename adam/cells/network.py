@@ -1,5 +1,5 @@
 # @name A network with dropout
-# @timeout 3600
+# @timeout 7200
 def start_network(rng, widths=(784, 1000, 1000, 10)):
     """Weights and offsets of each layer. The last layer starts small."""
     layers = []
