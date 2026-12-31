@@ -1,0 +1,9 @@
+title = "Random Features for Large-Scale Kernel Machines"
+authors = ["Ali Rahimi", "Benjamin Recht"]
+venue = "NeurIPS"
+year = 2007
+link = "https://proceedings.neurips.cc/paper/2007/hash/013a006f03dbc5392effeb8f18fda755-Abstract.html"
+topics = ["Kernel methods", "Scaling up"]
+finding = "A few hundred random columns or a few dozen random grids let a simple straight-line method learn 55 to 356 times as fast as the kernel machine they stand in for, on the larger data. They are 0.4 to 2.4 points behind it. Today's boosted trees do better on all four kinds of data tried."
+download = "84 MB"
+time = "about an hour"
