@@ -12,7 +12,9 @@ def chances(scores):
 
 def loss_of(weights, x, y):
     """The loss on each picture. `weights` has a row for each pixel and a column for each digit."""
-    return -np.log(chances(x @ weights)[np.arange(len(y)), y])
+    scores = x @ weights
+    scores -= scores.max(axis=1, keepdims=True)
+    return np.log(np.exp(scores).sum(axis=1)) - scores[np.arange(len(y)), y]
 
 
 class Softmax:
@@ -30,9 +32,18 @@ class Softmax:
 
         start = minimize(loss_and_slope, np.zeros(shape).ravel(), jac=True, method="L-BFGS-B")
         self.weights = start.x.reshape(shape)
-        self.factor = cho_factor(self.hessian(), check_finite=False)
-        while abs(slope := self.slope(self.weights)).max() > 1e-12:
-            self.weights = self.weights - self.solve(slope)
+        for _ in range(50):
+            self.factor = cho_factor(self.hessian(), check_finite=False)
+            slope = self.slope(self.weights)
+            if abs(slope).max() < 1e-11 * abs(x).max():
+                break
+            step = self.solve(slope).ravel()
+            before = loss_and_slope(self.weights.ravel())[0]
+            while loss_and_slope(self.weights.ravel() - step)[0] > before + 1e-12:
+                step = step / 2
+            self.weights = self.weights - step.reshape(shape)
+        else:
+            raise ValueError("it did not get to the bottom; try columns of about the same size")
         self.chance = chances(x @ self.weights)
 
     def slope(self, weights):
@@ -68,7 +79,9 @@ class Softmax:
     def predicted(self, direction):
         """How the loss on a new picture should change when each picture learned from is taken
         out. `direction` is the inverse Hessian times the slope of that loss."""
-        return ((self.x @ direction) * (self.chance - self.right)).sum(axis=1) / len(self.x)
+        own = ((self.x @ direction) * (self.chance - self.right)).sum(axis=1)
+        # As in the paper, each picture carries its share of the weight decay with it.
+        return (own + DECAY * (self.weights * direction).sum()) / len(self.x)
 
     def without(self, groups, together=25):
         """Learn again without each group of pictures, to the bottom. One set of weights each."""
@@ -76,13 +89,16 @@ class Softmax:
         for at in range(0, len(groups), together):
             some = groups[at : at + together]
             stack = np.repeat(self.weights[None], len(some), axis=0)
+            # The mean is over the pictures that are left. Times their share, here on both sides.
+            left = 1 - np.array([len(group) for group in some])[:, None, None] / len(self.x)
             for _ in range(200):
                 scores = self.x @ np.concatenate(stack, axis=1)
                 off = chances(scores.reshape(len(self.x), len(some), -1)) - self.right[:, None]
                 for n, group in enumerate(some):
                     off[group, n] = 0
                 slopes = (self.x.T @ off.reshape(len(self.x), -1)) / len(self.x)
-                slopes = slopes.reshape(len(slopes), len(some), -1).swapaxes(0, 1) + DECAY * stack
+                slopes = slopes.reshape(len(slopes), len(some), -1).swapaxes(0, 1)
+                slopes += DECAY * left * stack
                 if abs(slopes).max() < 1e-9:
                     break
                 stack = stack - self.solve(slopes)

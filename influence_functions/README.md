@@ -16,7 +16,7 @@ The first run downloads 66 MB. The rest takes about 40 minutes on four cores.
 | Simple classifier, said against happened | "matched closely" | correlation above 0.9999 |
 | Small convolutional network | correlation 0.86 | 0.91 |
 | Loss with a corner, rounded by 0.001 | correlation 0.95 | 0.97 |
-| Four children among 20,000 patients, times the next in line | 30 to 40 | 138 |
+| Four children among 20,000 patients, times the next in line | 30 to 40 | 45 or 138, by how columns are scaled |
 | Wrong labels found after checking a tenth, by influence and by loss | 62 and 51% | 55 and 45% |
 
 - **The formula holds up,** on every claim that could be tested here. For the network it puts the

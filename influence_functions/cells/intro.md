@@ -26,6 +26,9 @@ examples, other patients and other mail.
   of only 0.17 with what taking them out does.
 - Four children among 20,000 patients make a model wrong about almost every other child, and the
   formula puts those four first for 99% of them. It does so for all 29 other small groups tried.
+  How strong this is depends on how the columns are scaled, which the paper does not say. With one
+  choice the model is not misled at all, and with another the four are 45 times ahead of the next,
+  close to the paper's 30 to 40.
 - It finds wrong labels in mail better than the loss does, 55 against 45% after a tenth is checked.
   That depends on a setting the paper does not give. With the weights held back 1,000 times as
   firmly, the loss finds more.
@@ -34,7 +37,7 @@ examples, other patients and other mail.
   of the mail by influence gets it to 94.0%.
 - For large groups it says far too little. Take out the tenth of the pictures that helped a digit
   the most, and the loss goes up more than twice as much as the formula says. For a tenth drawn at
-  random it is right. [Koh and others (2019)](https://arxiv.org/abs/1905.13289) found that for
+  random it is about right. [Koh and others (2019)](https://arxiv.org/abs/1905.13289) found that for
   groups the formula says too little, yet puts them in the right order.
 
 Not tested: the paper's photos of dogs and fish. On them it compares two kinds of model, and changes

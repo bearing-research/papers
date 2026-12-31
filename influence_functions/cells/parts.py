@@ -5,14 +5,14 @@ from scipy.special import expit
 class Two:
     """Tell two kinds apart, `y` being -1 or 1, with logistic regression."""
 
-    def __init__(self, x, y):
-        self.x, self.y = x, y
+    def __init__(self, x, y, decay=DECAY):
+        self.x, self.y, self.decay = x, y, decay
         self.weights = np.zeros(x.shape[1])
         for _ in range(100):
             self.wrong = expit(-y * (x @ self.weights))  # the chance of the wrong answer
-            slope = -(x.T @ (y * self.wrong)) / len(y) + DECAY * self.weights
+            slope = -(x.T @ (y * self.wrong)) / len(y) + self.decay * self.weights
             much = self.wrong * (1 - self.wrong)
-            hessian = (x * much[:, None]).T @ x / len(y) + DECAY * np.eye(x.shape[1])
+            hessian = (x * much[:, None]).T @ x / len(y) + self.decay * np.eye(x.shape[1])
             if abs(slope).max() < 1e-13:
                 break
             self.weights = self.weights - np.linalg.solve(hessian, slope)
@@ -27,7 +27,7 @@ class Two:
             for _ in range(50):
                 wrong = self.y[:, None] * expit(-self.y[:, None] * (self.x @ stack))
                 wrong[some, np.arange(len(some))] = 0
-                slopes = -(self.x.T @ wrong) / len(self.y) + DECAY * stack
+                slopes = -(self.x.T @ wrong) / len(self.y) + self.decay * stack
                 if abs(slopes).max() < 1e-9:
                     break
                 stack = stack - inverse @ slopes

@@ -69,8 +69,8 @@ claims = pd.DataFrame(
         ),
         (
             "The model's weights do not show it: 14 of 127 are larger than the one for children",
-            f"{larger_weights} of {told.shape[1]} are larger",
-            word([larger_weights >= 4]),
+            f"{children['larger weights']} of {told.shape[1]} are larger",
+            word([children["larger weights"] >= 4]),
         ),
         (
             "Wrong labels: checking 10% of the mail finds 62% of them by influence, 51% by loss",

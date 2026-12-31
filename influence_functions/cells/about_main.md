@@ -10,7 +10,10 @@ What differs from the paper, and what was settled later:
   Some results at several settings had been seen before the way to choose it was fixed: the one that
   comes closest to the paper's own scores, before any mail is checked. The test beyond the paper was
   to be on digits with wrong labels, and is on another mailbox. The repeats are 10, not 40.
-- **The patients** have 159 columns here and 127 in the paper, which does not list its own.
+- **The patients** have 159 columns here and 127 in the paper, which does not list its own or say
+  how they were scaled. The way used for the test was chosen before the result. Three others were
+  tried after a code review asked, and the table under *Four children in twenty thousand patients*
+  has them all.
 - **The two tests on photos** need a large network trained on ImageNet.
 
 A cell that says *not tested* is one that this notebook cannot answer.

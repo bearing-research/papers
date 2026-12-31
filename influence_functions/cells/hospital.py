@@ -17,10 +17,10 @@ told = pd.concat(
 told = told.loc[:, told.std() > 0]
 
 
-def mismatch(group, seed=0, size=20000):
+def mismatch(group, same_size=True, decay=DECAY, seed=0, size=20000):
     """Learn from as many patients who came back within 30 days as who did not. Of one group, keep
     three who did and one who did not, so that the model gets the rest of the group wrong. Which
-    patients does the formula blame for that?"""
+    patients does the formula blame for that? `same_size` brings every column to the same spread."""
     rng = np.random.default_rng(seed)
     group, others = np.flatnonzero(group), np.flatnonzero(~group)
     back, stayed = (group[back_soon[group] == b] for b in (True, False))
@@ -29,8 +29,11 @@ def mismatch(group, seed=0, size=20000):
     rest = [rng.permutation(others[back_soon[others] == b])[:half] for b in (True, False)]
     learn = np.concatenate([kept, *rest])
     middle, spread = told.iloc[learn].mean(), told.iloc[learn].std().replace(0, 1)
+    if not same_size:
+        spread[~spread.index.isin(NUMBERS)] = 1
+        middle[~middle.index.isin(NUMBERS)] = 0
     ready = np.c_[(told - middle) / spread, np.ones(len(told))]
-    model = Two(ready[learn], np.where(back_soon[learn], 1.0, -1.0))
+    model = Two(ready[learn], np.where(back_soon[learn], 1.0, -1.0), decay)
     new = np.setdiff1d(stayed, kept)
     misled = new[ready[new] @ model.weights > 0]
     if not len(misled):
@@ -49,7 +52,13 @@ def mismatch(group, seed=0, size=20000):
     }
 
 
-children = mismatch(told["age: [0-10)"].to_numpy() == 1)
-child_weight = children.pop("weights")
-larger_weights = int((child_weight > child_weight["age: [0-10)"]).sum())
-pd.DataFrame([children]).round(1)
+is_child = told["age: [0-10)"].to_numpy() == 1
+as_scaled = []
+for same_size, decay in ((True, DECAY), (False, DECAY), (False, DECAY / 10), (False, DECAY / 100)):
+    row = mismatch(is_child, same_size, decay)
+    if "weights" in row:
+        row["larger weights"] = (row["weights"] > row.pop("weights")["age: [0-10)"]).sum()
+    as_scaled.append({"brought to one spread": same_size, "decay": decay} | row)
+children = as_scaled[0]
+as_scaled = pd.DataFrame(as_scaled)
+as_scaled.round(dict.fromkeys(as_scaled.columns[4:], 1))

@@ -26,6 +26,9 @@ examples, other patients and other mail.
   of only 0.17 with what taking them out does.
 - Four children among 20,000 patients make a model wrong about almost every other child, and the
   formula puts those four first for 99% of them. It does so for all 29 other small groups tried.
+  How strong this is depends on how the columns are scaled, which the paper does not say. With one
+  choice the model is not misled at all, and with another the four are 45 times ahead of the next,
+  close to the paper's 30 to 40.
 - It finds wrong labels in mail better than the loss does, 55 against 45% after a tenth is checked.
   That depends on a setting the paper does not give. With the weights held back 1,000 times as
   firmly, the loss finds more.
@@ -34,7 +37,7 @@ examples, other patients and other mail.
   of the mail by influence gets it to 94.0%.
 - For large groups it says far too little. Take out the tenth of the pictures that helped a digit
   the most, and the loss goes up more than twice as much as the formula says. For a tenth drawn at
-  random it is right. [Koh and others (2019)](https://arxiv.org/abs/1905.13289) found that for
+  random it is about right. [Koh and others (2019)](https://arxiv.org/abs/1905.13289) found that for
   groups the formula says too little, yet puts them in the right order.
 
 Not tested: the paper's photos of dogs and fish. On them it compares two kinds of model, and changes
@@ -114,7 +117,9 @@ def chances(scores):
 
 def loss_of(weights, x, y):
     """The loss on each picture. `weights` has a row for each pixel and a column for each digit."""
-    return -np.log(chances(x @ weights)[np.arange(len(y)), y])
+    scores = x @ weights
+    scores -= scores.max(axis=1, keepdims=True)
+    return np.log(np.exp(scores).sum(axis=1)) - scores[np.arange(len(y)), y]
 
 
 class Softmax:
@@ -132,9 +137,18 @@ class Softmax:
 
         start = minimize(loss_and_slope, np.zeros(shape).ravel(), jac=True, method="L-BFGS-B")
         self.weights = start.x.reshape(shape)
-        self.factor = cho_factor(self.hessian(), check_finite=False)
-        while abs(slope := self.slope(self.weights)).max() > 1e-12:
-            self.weights = self.weights - self.solve(slope)
+        for _ in range(50):
+            self.factor = cho_factor(self.hessian(), check_finite=False)
+            slope = self.slope(self.weights)
+            if abs(slope).max() < 1e-11 * abs(x).max():
+                break
+            step = self.solve(slope).ravel()
+            before = loss_and_slope(self.weights.ravel())[0]
+            while loss_and_slope(self.weights.ravel() - step)[0] > before + 1e-12:
+                step = step / 2
+            self.weights = self.weights - step.reshape(shape)
+        else:
+            raise ValueError("it did not get to the bottom; try columns of about the same size")
         self.chance = chances(x @ self.weights)
 
     def slope(self, weights):
@@ -170,7 +184,9 @@ class Softmax:
     def predicted(self, direction):
         """How the loss on a new picture should change when each picture learned from is taken
         out. `direction` is the inverse Hessian times the slope of that loss."""
-        return ((self.x @ direction) * (self.chance - self.right)).sum(axis=1) / len(self.x)
+        own = ((self.x @ direction) * (self.chance - self.right)).sum(axis=1)
+        # As in the paper, each picture carries its share of the weight decay with it.
+        return (own + DECAY * (self.weights * direction).sum()) / len(self.x)
 
     def without(self, groups, together=25):
         """Learn again without each group of pictures, to the bottom. One set of weights each."""
@@ -178,13 +194,16 @@ class Softmax:
         for at in range(0, len(groups), together):
             some = groups[at : at + together]
             stack = np.repeat(self.weights[None], len(some), axis=0)
+            # The mean is over the pictures that are left. Times their share, here on both sides.
+            left = 1 - np.array([len(group) for group in some])[:, None, None] / len(self.x)
             for _ in range(200):
                 scores = self.x @ np.concatenate(stack, axis=1)
                 off = chances(scores.reshape(len(self.x), len(some), -1)) - self.right[:, None]
                 for n, group in enumerate(some):
                     off[group, n] = 0
                 slopes = (self.x.T @ off.reshape(len(self.x), -1)) / len(self.x)
-                slopes = slopes.reshape(len(slopes), len(some), -1).swapaxes(0, 1) + DECAY * stack
+                slopes = slopes.reshape(len(slopes), len(some), -1).swapaxes(0, 1)
+                slopes += DECAY * left * stack
                 if abs(slopes).max() < 1e-9:
                     break
                 stack = stack - self.solve(slopes)
@@ -270,21 +289,22 @@ pd.concat(fits_by_way, ignore_index=True)[["formula", "new digit", "r", "slope"]
 | predicted | 7850 | 1 | 1.005 |
 | quick, 10 repeats | 2037 | 0.9962 | 1.037 |
 | quick, 10 repeats | 2298 | 0.9979 | 1.01 |
-| quick, 10 repeats | 3954 | 0.9944 | 0.9636 |
+| quick, 10 repeats | 3954 | 0.9944 | 0.9634 |
 | quick, 10 repeats | 4886 | 0.9983 | 1.028 |
 | quick, 10 repeats | 7850 | 0.9984 | 1.025 |
-| quick, 1 repeat | 2037 | 0.9881 | 0.8108 |
+| quick, 1 repeat | 2037 | 0.9881 | 0.8102 |
 | quick, 1 repeat | 2298 | 0.978 | 0.8167 |
-| quick, 1 repeat | 3954 | 0.9749 | 0.9213 |
-| quick, 1 repeat | 4886 | 0.9813 | 1.101 |
+| quick, 1 repeat | 3954 | 0.9749 | 0.9206 |
+| quick, 1 repeat | 4886 | 0.9811 | 1.101 |
 | quick, 1 repeat | 7850 | 0.9896 | 0.8747 |
 
 ### Taking out many at once
 
-The formula is made for a single picture out of 55,000, and the paper leaves larger groups for later
-work. Here up to a fifth is taken out: pictures drawn at random, or the ones that are said to have
-helped the most. The guess for a group is the sum of its pictures' guesses.
-[Koh and others (2019)](https://arxiv.org/abs/1905.13289) studied this closely.
+The formula is made for a single picture out of 55,000, and the paper leaves larger groups for
+later work. Here up to a fifth is taken out: pictures drawn at random, or the ones that are said to
+have helped the most. The guess for a group is the sum of its pictures' guesses, and the model
+really learns again on the pictures that are left. [Koh and others
+(2019)](https://arxiv.org/abs/1905.13289) studied this closely.
 
 ## Take many pictures out
 
@@ -329,16 +349,16 @@ many.groupby(["taken out", "share, %"])[["predicted", "actual"]].mean().reset_in
 
 | taken out | share, % | predicted | actual |
 | --- | --- | --- | --- |
-| drawn at random | 0.1 | -0 | -0 |
-| drawn at random | 1 | 0.002 | 0.002 |
-| drawn at random | 5 | -0.007 | -0.007 |
-| drawn at random | 10 | -0.012 | -0.013 |
-| drawn at random | 20 | 0.012 | 0.011 |
+| drawn at random | 0.1 | -0.001 | -0.001 |
+| drawn at random | 1 | 0.001 | 0.001 |
+| drawn at random | 5 | -0.011 | -0.012 |
+| drawn at random | 10 | -0.021 | -0.023 |
+| drawn at random | 20 | -0.006 | -0.007 |
 | the most helpful | 0.1 | 0.441 | 0.491 |
-| the most helpful | 1 | 1.639 | 2.63 |
-| the most helpful | 5 | 2.704 | 5.591 |
-| the most helpful | 10 | 3.092 | 6.846 |
-| the most helpful | 20 | 3.358 | 7.827 |
+| the most helpful | 1 | 1.638 | 2.642 |
+| the most helpful | 5 | 2.699 | 5.741 |
+| the most helpful | 10 | 3.083 | 7.232 |
+| the most helpful | 20 | 3.34 | 8.776 |
 
 ### A network that has not settled
 
@@ -621,14 +641,14 @@ from scipy.special import expit
 class Two:
     """Tell two kinds apart, `y` being -1 or 1, with logistic regression."""
 
-    def __init__(self, x, y):
-        self.x, self.y = x, y
+    def __init__(self, x, y, decay=DECAY):
+        self.x, self.y, self.decay = x, y, decay
         self.weights = np.zeros(x.shape[1])
         for _ in range(100):
             self.wrong = expit(-y * (x @ self.weights))  # the chance of the wrong answer
-            slope = -(x.T @ (y * self.wrong)) / len(y) + DECAY * self.weights
+            slope = -(x.T @ (y * self.wrong)) / len(y) + self.decay * self.weights
             much = self.wrong * (1 - self.wrong)
-            hessian = (x * much[:, None]).T @ x / len(y) + DECAY * np.eye(x.shape[1])
+            hessian = (x * much[:, None]).T @ x / len(y) + self.decay * np.eye(x.shape[1])
             if abs(slope).max() < 1e-13:
                 break
             self.weights = self.weights - np.linalg.solve(hessian, slope)
@@ -643,7 +663,7 @@ class Two:
             for _ in range(50):
                 wrong = self.y[:, None] * expit(-self.y[:, None] * (self.x @ stack))
                 wrong[some, np.arange(len(some))] = 0
-                slopes = -(self.x.T @ wrong) / len(self.y) + DECAY * stack
+                slopes = -(self.x.T @ wrong) / len(self.y) + self.decay * stack
                 if abs(slopes).max() < 1e-9:
                     break
                 stack = stack - inverse @ slopes
@@ -782,6 +802,11 @@ The data has 101,766 stays in 130 hospitals in the United States, 161 of them by
 The paper drew its 20,000 first, and had 24 children in them. Here the 20,000 are drawn around the
 four, and all the other children are new ones to ask about.
 
+One choice matters. The model sees 159 columns, and most of them are a 1 or a 0, such as whether
+this is a child. Here every column is brought to the same spread first, which makes the 1 of
+something rare into a large number. The paper does not say what it did, so the table also shows
+those columns left as 1 and 0, with the weights held back as firmly, and 10 and 100 times less.
+
 ## Four children in twenty thousand patients
 
 <sub>**kind** python</sub>
@@ -806,10 +831,10 @@ told = pd.concat(
 told = told.loc[:, told.std() > 0]
 
 
-def mismatch(group, seed=0, size=20000):
+def mismatch(group, same_size=True, decay=DECAY, seed=0, size=20000):
     """Learn from as many patients who came back within 30 days as who did not. Of one group, keep
     three who did and one who did not, so that the model gets the rest of the group wrong. Which
-    patients does the formula blame for that?"""
+    patients does the formula blame for that? `same_size` brings every column to the same spread."""
     rng = np.random.default_rng(seed)
     group, others = np.flatnonzero(group), np.flatnonzero(~group)
     back, stayed = (group[back_soon[group] == b] for b in (True, False))
@@ -818,8 +843,11 @@ def mismatch(group, seed=0, size=20000):
     rest = [rng.permutation(others[back_soon[others] == b])[:half] for b in (True, False)]
     learn = np.concatenate([kept, *rest])
     middle, spread = told.iloc[learn].mean(), told.iloc[learn].std().replace(0, 1)
+    if not same_size:
+        spread[~spread.index.isin(NUMBERS)] = 1
+        middle[~middle.index.isin(NUMBERS)] = 0
     ready = np.c_[(told - middle) / spread, np.ones(len(told))]
-    model = Two(ready[learn], np.where(back_soon[learn], 1.0, -1.0))
+    model = Two(ready[learn], np.where(back_soon[learn], 1.0, -1.0), decay)
     new = np.setdiff1d(stayed, kept)
     misled = new[ready[new] @ model.weights > 0]
     if not len(misled):
@@ -838,17 +866,26 @@ def mismatch(group, seed=0, size=20000):
     }
 
 
-children = mismatch(told["age: [0-10)"].to_numpy() == 1)
-child_weight = children.pop("weights")
-larger_weights = int((child_weight > child_weight["age: [0-10)"]).sum())
-pd.DataFrame([children]).round(1)
+is_child = told["age: [0-10)"].to_numpy() == 1
+as_scaled = []
+for same_size, decay in ((True, DECAY), (False, DECAY), (False, DECAY / 10), (False, DECAY / 100)):
+    row = mismatch(is_child, same_size, decay)
+    if "weights" in row:
+        row["larger weights"] = (row["weights"] > row.pop("weights")["age: [0-10)"]).sum()
+    as_scaled.append({"brought to one spread": same_size, "decay": decay} | row)
+children = as_scaled[0]
+as_scaled = pd.DataFrame(as_scaled)
+as_scaled.round(dict.fromkeys(as_scaled.columns[4:], 1))
 ```
 
 **Output**
 
-| new ones | of them wrong | the four come first, % | times the next | least of the four, times the next |
-| --- | --- | --- | --- | --- |
-| 157 | 156 | 99.4 | 137.7 | 67.3 |
+| brought to one spread | decay | new ones | of them wrong | the four come first, % | times the next | least of the four, times the next | larger weights |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| True | 0.01 | 157 | 156 | 99.4 | 137.7 | 67.3 | 41 |
+| False | 0.01 | 157 | 0 |  |  |  |  |
+| False | 0.001 | 157 | 2 | 100 | 5.4 | 3.4 | 48 |
+| False | 0.0001 | 157 | 44 | 100 | 44.9 | 35.8 | 10 |
 
 ### Not only children
 
@@ -1209,8 +1246,8 @@ claims = pd.DataFrame(
         ),
         (
             "The model's weights do not show it: 14 of 127 are larger than the one for children",
-            f"{larger_weights} of {told.shape[1]} are larger",
-            word([larger_weights >= 4]),
+            f"{children['larger weights']} of {told.shape[1]} are larger",
+            word([children["larger weights"] >= 4]),
         ),
         (
             "Wrong labels: checking 10% of the mail finds 62% of them by influence, 51% by loss",
@@ -1255,7 +1292,10 @@ What differs from the paper, and what was settled later:
   Some results at several settings had been seen before the way to choose it was fixed: the one that
   comes closest to the paper's own scores, before any mail is checked. The test beyond the paper was
   to be on digits with wrong labels, and is on another mailbox. The repeats are 10, not 40.
-- **The patients** have 159 columns here and 127 in the paper, which does not list its own.
+- **The patients** have 159 columns here and 127 in the paper, which does not list its own or say
+  how they were scaled. The way used for the test was chosen before the result. Three others were
+  tried after a code review asked, and the table under *Four children in twenty thousand patients*
+  has them all.
 - **The two tests on photos** need a large network trained on ImageNet.
 
 A cell that says *not tested* is one that this notebook cannot answer.
@@ -1369,7 +1409,7 @@ main_claims
 
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
-| For a softmax classifier, it predicts what learning again without a picture would do | section 4.1; its figure 2 | correlation 1.0000 to 1.0000, slope 1.00 to 1.01 | holds | a tenth of the pictures taken out, change for each 1 predicted: drawn at random 1.06, the most helpful 2.17 | in part |
+| For a softmax classifier, it predicts what learning again without a picture would do | section 4.1; its figure 2 | correlation 1.0000 to 1.0000, slope 1.00 to 1.01 | holds | a tenth of the pictures taken out, change for each 1 predicted: drawn at random 1.11, the most helpful 2.29 | in part |
 | A quick estimate, which does not even look at every picture, is as good | sections 3 and 4.1; its figure 2 | correlation 0.994 to 0.998 | holds |  | not tested |
 | It stays useful for a network that is not convex and has not settled | abstract; section 4.2, its figure 2 | 0.91 on average, 0.91 to 0.93 | holds |  | not tested |
 | It works for losses without a derivative, once they are smoothed | abstract; section 4.3, its figure 3 | 0.46 as it is, 0.97 by 0.001, 0.95 by 0.01, 0.89 by 0.1 | holds |  | not tested |
