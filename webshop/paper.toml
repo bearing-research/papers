@@ -1,0 +1,9 @@
+title = "WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents"
+authors = ["Shunyu Yao", "Howard Chen", "John Yang", "Karthik Narasimhan"]
+venue = "NeurIPS"
+year = 2022
+link = "https://arxiv.org/abs/2207.01206"
+topics = ["Agents", "Language"]
+finding = "The shop, its score and the authors' trained shoppers come out as in the paper: the best one buys exactly the right thing in 30% of trips. A few lines of code that open ten products and match words do it in 47%. With 1,000 other products in place of a million, all of them buy the right thing more often, so a score from a small shop does not compare with one from the whole."
+download = "7 GB"
+time = "about an hour"

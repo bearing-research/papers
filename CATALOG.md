@@ -30,6 +30,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### NeurIPS
 
+- [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 - [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
@@ -43,6 +44,10 @@ change a paper's `paper.toml` or its notebook instead.
 - [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
 
 ## By topic
+
+### Agents
+
+- [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
 
 ### Anomaly detection
 
@@ -94,6 +99,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
 
+### Language
+
+- [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
+
 ### Neural networks
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
@@ -130,6 +139,10 @@ change a paper's `paper.toml` or its notebook instead.
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 
 ## By year
+
+### 2022
+
+- [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
 
 ### 2019
 
@@ -178,6 +191,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), 9 of 9 main claims tested: 9 hold
 - [Understanding Black-box Predictions via Influence Functions](influence_functions/), 7 of 9 main claims tested: 7 hold
+- [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), 6 of 7 main claims tested: 6 hold
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), 6 of 8 main claims tested: 6 hold
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), 5 of 6 main claims tested: 5 hold
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), 5 of 7 main claims tested: 5 hold
