@@ -186,7 +186,6 @@ change a paper's `paper.toml` or its notebook instead.
 ### Mostly held up
 
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 8 hold, 2 hold in part
-- [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 4 hold, 3 hold in part
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), 6 of 7 main claims tested: 5 hold, 1 holds in part
 - [Isolation Forest](isolation_forest/), 6 of 6 main claims tested: 4 hold, 2 hold in part
@@ -195,5 +194,6 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Mixed
 
+- [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 3 hold, 4 hold in part
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 2 hold, 3 hold in part
