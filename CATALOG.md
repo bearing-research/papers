@@ -21,6 +21,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### ICML
 
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
+- [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
 
 ### KDD
 
@@ -53,6 +54,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 
+### Data quality
+
+- [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
+
 ### Data structures
 
 - [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
@@ -63,6 +68,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Explanations
 
+- [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), Marco Tulio Ribeiro, Sameer Singh and Carlos Guestrin, KDD 2016
 
 ### Fairness
@@ -123,6 +129,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
+- [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 
 ### 2016
@@ -147,6 +154,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Held up
 
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), 9 of 9 main claims tested: 9 hold
+- [Understanding Black-box Predictions via Influence Functions](influence_functions/), 7 of 9 main claims tested: 7 hold
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), 6 of 8 main claims tested: 6 hold
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), 5 of 6 main claims tested: 5 hold
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), 5 of 7 main claims tested: 5 hold
