@@ -1,0 +1,9 @@
+title = "Random Features for Large-Scale Kernel Machines"
+authors = ["Ali Rahimi", "Benjamin Recht"]
+venue = "NeurIPS"
+year = 2007
+link = "https://proceedings.neurips.cc/paper/2007/hash/013a006f03dbc5392effeb8f18fda755-Abstract.html"
+topics = ["Kernel methods", "Scaling up"]
+finding = "A few hundred random columns let a simple straight-line method learn 62 to 222 times as fast as the kernel machine they stand in for, at 0.4 to 2.4 points less accuracy. On half a million patches of forest they beat today's boosted trees, and elsewhere they lose to them."
+download = "84 MB"
+time = "about 35 minutes"

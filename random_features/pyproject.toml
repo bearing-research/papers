@@ -1,0 +1,16 @@
+[project]
+name = "random-features"
+version = "0.1.0"
+description = "Random Features for Large-Scale Kernel Machines (Rahimi and Recht, NeurIPS 2007), rebuilt as a notebook"
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow>=18.0.0",
+    "orjson>=3.10.0",
+    "cloudpickle>=3.0.0",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.14",
+    "scikit-learn>=1.6",
+    "threadpoolctl>=3.5",
+    "matplotlib>=3.9",
+]

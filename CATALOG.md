@@ -32,6 +32,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
+- [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
 
 ### PNAS
 
@@ -89,6 +90,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 
+### Kernel methods
+
+- [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
+
 ### Neural networks
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
@@ -107,6 +112,10 @@ change a paper's `paper.toml` or its notebook instead.
 ### Pruning
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
+
+### Scaling up
+
+- [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
 
 ### Security
 
@@ -157,6 +166,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Isolation Forest](isolation_forest/), Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008
 
+### 2007
+
+- [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
+
 ## By how they held up
 
 [SCORING.md](SCORING.md) says what each word means.
@@ -173,6 +186,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Mostly held up
 
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 8 hold, 2 hold in part
+- [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 4 hold, 3 hold in part
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), 6 of 7 main claims tested: 5 hold, 1 holds in part
 - [Isolation Forest](isolation_forest/), 6 of 6 main claims tested: 4 hold, 2 hold in part
