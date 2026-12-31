@@ -1,0 +1,18 @@
+[project]
+name = "webshop"
+version = "0.1.0"
+description = "WebShop (Yao, Chen, Yang and Narasimhan, NeurIPS 2022), rebuilt as a notebook"
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow>=18.0.0",
+    "orjson>=3.10.0",
+    "cloudpickle>=3.0.0",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "jax>=0.5",
+    "matplotlib>=3.9",
+    "pystemmer>=3.0",
+    "rapidfuzz>=3.10",
+    "spacy>=3.8",
+    "tokenizers>=0.21,<1",
+]
