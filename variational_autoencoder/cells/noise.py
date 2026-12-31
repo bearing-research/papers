@@ -52,7 +52,7 @@ def variances(weights, x, key):
 
 noise = []
 some = jnp.asarray(learn_x[:BATCH])
-on_the_way, _ = learn(by_bound, learn_x, 20, 1, 0.01, looks=10)
+on_the_way, _ = learn(by_bound, learn_x, new_x, 20, 1, 0.01, looks=10)
 start = first_weights(jax.random.PRNGKey(0), 20)
 for seen, weights in (
     (0, start),

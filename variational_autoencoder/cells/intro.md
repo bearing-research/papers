@@ -19,9 +19,10 @@ with, and lets all of them learn from the same digits.
   with 200. It is ahead at every look after the first million, and on clothes too.
 - With hidden numbers to spare it does not learn by heart, as the paper says. Given 200, it puts 61
   to use. But the spare ones are not free: on new digits 200 is still 4 nats behind 20.
-- With only 1,000 digits it does learn them by heart. New ones get worse from half a million seen
-  on with 20 hidden numbers. With 200 they were still getting better at 2 million.
-- One random draw for each digit is as good as ten, within half a nat.
+- With only 1,000 digits it does learn them by heart. New ones get worse after about half a million
+  seen with 20 hidden numbers, and after 2 million with 200. At its best 20 is ahead by 2.4 nats.
+  If nobody stops them in time, 200 does far less harm.
+- One random draw for each digit is nearly as good as ten. Ten stays ahead, by less than a nat.
 - The older slope, which needs only a score, has at least 12,000 times the variance. A common way
   to calm it brings that down to between 480 and 1,120 times.
 - New digits are more likely under its model than after wake and sleep, and than after *Monte Carlo
@@ -31,5 +32,5 @@ with, and lets all of them learn from the same digits.
 Not tested: the paper's pictures of a face, in greys. The place that keeps them could not be
 reached.
 
-Press **Run All**. The first run downloads 42 MB. The rest takes about 50 minutes on four cores, and
+Press **Run All**. The first run downloads 42 MB. The rest takes about an hour on four cores, and
 up to 5 GB of memory.

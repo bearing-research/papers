@@ -7,13 +7,13 @@ SIZES = (0.01, 0.02, 0.1)  # the paper's three step sizes for Adagrad
 
 def best_size(loss, x, latent, **settings):
     """As in the paper, the step size that does best early on, on the digits learned from."""
-    early = {size: learn(loss, x, latent, 0.1, size, looks=1, **settings)[1] for size in SIZES}
+    early = {size: learn(loss, x, x, latent, 0.1, size, looks=1, **settings)[1] for size in SIZES}
     return max(SIZES, key=lambda size: early[size]["learned from"].iloc[-1])
 
 
 def one_model(latent, way):
     size = best_size(WAYS[way], learn_x, latent)
-    on_the_way, path = learn(WAYS[way], learn_x, latent, MILLIONS, size)
+    on_the_way, path = learn(WAYS[way], learn_x, new_x, latent, MILLIONS, size)
     return on_the_way[-1], path.assign(latent=latent, way=way, size=size)
 
 

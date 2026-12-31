@@ -6,7 +6,7 @@ numbers behind a picture, and another to draw the picture from them, both at onc
 variational autoencoder. Here it is in JAX, next to the two older ways the paper compares it with,
 all learning from the same digits.
 
-The first run downloads 42 MB. The rest takes about 50 minutes on four cores, and up to 5 GB of
+The first run downloads 42 MB. The rest takes about an hour on four cores, and up to 5 GB of
 memory.
 
 ![The bound while learning, for five sizes and two ways to learn](results/1.png)
@@ -27,9 +27,9 @@ All numbers are nats per new digit, after 10 million digits seen. Higher is bett
 - **Spare hidden numbers do not make it learn by heart.** Given 200, it uses 61. But they are not
   free: new digits do better with 20.
 - **Few digits are another matter** *(not in the paper)*. With 1,000 to learn from, it does learn
-  them by heart, and with 20 hidden numbers new digits soon get worse.
-- **One random draw is enough,** and its slope is far calmer than the older one, which has at least
-  12,000 times the variance.
+  them by heart, with 20 hidden numbers and, later, with 200.
+- **One random draw is nearly as good as ten,** less than a nat behind, and its slope is far calmer
+  than the older one, which has at least 12,000 times the variance.
 - **Monte Carlo EM is catching up.** With 50,000 digits it starts 21 nats behind and ends 3 behind.
 
 Not tested: the paper's pictures of a face.

@@ -25,12 +25,13 @@ def stretch(loss, steps, watch, size, x, new, state, key):
     return state, [bound(state[0], some[:watch], look, 5).mean() for some in (x, new)]
 
 
-def learn(loss, x, latent, millions, size, new=None, hidden=500, looks=20, seed=0, watch=5000):
-    """Learn from `x`. Gives the weights at each of `looks` looks on the way, and the bound."""
-    x, new = jnp.asarray(x), jnp.asarray(new_x if new is None else new)
+def learn(loss, x, new, latent, millions, size, hidden=500, looks=20, seed=0, watch=5000):
+    """Learn from `x`, and watch `new`. Gives the weights at each of `looks` looks on the way, and
+    the bound on both."""
+    x, new = jnp.asarray(x), jnp.asarray(new)
     steps = round(millions * 1e6 / BATCH / looks)
     one, two = jax.random.split(jax.random.PRNGKey(seed))
-    weights = first_weights(one, latent, hidden)
+    weights = first_weights(one, latent, hidden, x.shape[1])
     state, on_the_way, path = (weights, jax.tree.map(jnp.zeros_like, weights)), [], []
     for n, key in enumerate(jax.random.split(two, looks)):
         state, (known, unknown) = stretch(loss, steps, watch, size, x, new, state, key)
@@ -49,10 +50,11 @@ def side_by_side(job, *lists):
 
     def run(*items):
         device = free.get()
-        with jax.default_device(device):
-            out = job(*items)
-        free.put(device)
-        return out
+        try:
+            with jax.default_device(device):
+                return job(*items)
+        finally:
+            free.put(device)
 
     with ThreadPoolExecutor(len(jax.devices())) as pool:
         return list(pool.map(run, *lists))

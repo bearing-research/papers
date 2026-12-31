@@ -7,7 +7,7 @@ worn, new_worn = pictures(clothes_train, 0)[:50000], pictures(clothes_test, 1)
 
 def one_wardrobe(latent, way):
     size = best_size(WAYS[way], worn, latent)
-    path = learn(WAYS[way], worn, latent, 5, size, new=new_worn, looks=10)[1]
+    path = learn(WAYS[way], worn, new_worn, latent, 5, size, looks=10)[1]
     return path.assign(latent=latent, way=way)
 
 

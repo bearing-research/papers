@@ -12,7 +12,7 @@ def one_likelihood(count, way):
 
     if way in WAYS:
         size = best_size(WAYS[way], some, 3, hidden=100)
-        on_the_way = learn(WAYS[way], some, 3, MILLIONS, size, hidden=100, looks=LOOKS)[0]
+        on_the_way = learn(WAYS[way], some, new_x, 3, MILLIONS, size, hidden=100, looks=LOOKS)[0]
     else:
         early = {size: next(by_monte_carlo_em(some, 0.1, size, looks=1)) for size in SIZES}
         size = max(SIZES, key=lambda s: likely(early[s], some))

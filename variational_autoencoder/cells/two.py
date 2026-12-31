@@ -3,7 +3,7 @@ from scipy.stats import norm
 
 plt.style.use("strata")
 two_size = best_size(by_bound, learn_x, 2)
-two_on_the_way, _ = learn(by_bound, learn_x, 2, 2, two_size, looks=2)
+two_on_the_way, _ = learn(by_bound, learn_x, new_x, 2, 2, two_size, looks=2)
 two = two_on_the_way[-1]
 
 

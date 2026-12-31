@@ -19,9 +19,10 @@ with, and lets all of them learn from the same digits.
   with 200. It is ahead at every look after the first million, and on clothes too.
 - With hidden numbers to spare it does not learn by heart, as the paper says. Given 200, it puts 61
   to use. But the spare ones are not free: on new digits 200 is still 4 nats behind 20.
-- With only 1,000 digits it does learn them by heart. New ones get worse from half a million seen
-  on with 20 hidden numbers. With 200 they were still getting better at 2 million.
-- One random draw for each digit is as good as ten, within half a nat.
+- With only 1,000 digits it does learn them by heart. New ones get worse after about half a million
+  seen with 20 hidden numbers, and after 2 million with 200. At its best 20 is ahead by 2.4 nats.
+  If nobody stops them in time, 200 does far less harm.
+- One random draw for each digit is nearly as good as ten. Ten stays ahead, by less than a nat.
 - The older slope, which needs only a score, has at least 12,000 times the variance. A common way
   to calm it brings that down to between 480 and 1,120 times.
 - New digits are more likely under its model than after wake and sleep, and than after *Monte Carlo
@@ -31,7 +32,7 @@ with, and lets all of them learn from the same digits.
 Not tested: the paper's pictures of a face, in greys. The place that keeps them could not be
 reached.
 
-Press **Run All**. The first run downloads 42 MB. The rest takes about 50 minutes on four cores, and
+Press **Run All**. The first run downloads 42 MB. The rest takes about an hour on four cores, and
 up to 5 GB of memory.
 
 ## Read the digits
@@ -214,12 +215,13 @@ def stretch(loss, steps, watch, size, x, new, state, key):
     return state, [bound(state[0], some[:watch], look, 5).mean() for some in (x, new)]
 
 
-def learn(loss, x, latent, millions, size, new=None, hidden=500, looks=20, seed=0, watch=5000):
-    """Learn from `x`. Gives the weights at each of `looks` looks on the way, and the bound."""
-    x, new = jnp.asarray(x), jnp.asarray(new_x if new is None else new)
+def learn(loss, x, new, latent, millions, size, hidden=500, looks=20, seed=0, watch=5000):
+    """Learn from `x`, and watch `new`. Gives the weights at each of `looks` looks on the way, and
+    the bound on both."""
+    x, new = jnp.asarray(x), jnp.asarray(new)
     steps = round(millions * 1e6 / BATCH / looks)
     one, two = jax.random.split(jax.random.PRNGKey(seed))
-    weights = first_weights(one, latent, hidden)
+    weights = first_weights(one, latent, hidden, x.shape[1])
     state, on_the_way, path = (weights, jax.tree.map(jnp.zeros_like, weights)), [], []
     for n, key in enumerate(jax.random.split(two, looks)):
         state, (known, unknown) = stretch(loss, steps, watch, size, x, new, state, key)
@@ -238,10 +240,11 @@ def side_by_side(job, *lists):
 
     def run(*items):
         device = free.get()
-        with jax.default_device(device):
-            out = job(*items)
-        free.put(device)
-        return out
+        try:
+            with jax.default_device(device):
+                return job(*items)
+        finally:
+            free.put(device)
 
     with ThreadPoolExecutor(len(jax.devices())) as pool:
         return list(pool.map(run, *lists))
@@ -273,13 +276,13 @@ SIZES = (0.01, 0.02, 0.1)  # the paper's three step sizes for Adagrad
 
 def best_size(loss, x, latent, **settings):
     """As in the paper, the step size that does best early on, on the digits learned from."""
-    early = {size: learn(loss, x, latent, 0.1, size, looks=1, **settings)[1] for size in SIZES}
+    early = {size: learn(loss, x, x, latent, 0.1, size, looks=1, **settings)[1] for size in SIZES}
     return max(SIZES, key=lambda size: early[size]["learned from"].iloc[-1])
 
 
 def one_model(latent, way):
     size = best_size(WAYS[way], learn_x, latent)
-    on_the_way, path = learn(WAYS[way], learn_x, latent, MILLIONS, size)
+    on_the_way, path = learn(WAYS[way], learn_x, new_x, latent, MILLIONS, size)
     return on_the_way[-1], path.assign(latent=latent, way=way, size=size)
 
 
@@ -391,7 +394,8 @@ pd.DataFrame(
 # @timeout 3600
 def one_of_few(latent):
     size = best_size(by_bound, learn_x[:1000], latent)
-    return learn(by_bound, learn_x[:1000], latent, 2, size, looks=10)[1].assign(latent=latent)
+    path = learn(by_bound, learn_x[:1000], new_x, latent, 4, size, looks=20)[1]
+    return path.assign(latent=latent)
 
 
 few = pd.concat(side_by_side(one_of_few, (20, 200)), ignore_index=True)
@@ -414,11 +418,21 @@ few_table.reset_index().round(1)
 | 1.6 | -73.2 | -95.8 | -151.7 | -145.9 |
 | 1.8 | -70.6 | -93.9 | -154 | -145.5 |
 | 2 | -68.6 | -91.9 | -155.8 | -145.3 |
+| 2.2 | -66.3 | -90.1 | -157.6 | -145.1 |
+| 2.4 | -64.8 | -88.5 | -159.5 | -145.3 |
+| 2.6 | -63.1 | -87.4 | -161.2 | -145.7 |
+| 2.8 | -61.7 | -86 | -163 | -145.8 |
+| 3 | -60.8 | -84.9 | -164.6 | -145.8 |
+| 3.2 | -59.5 | -83.8 | -165.7 | -146.3 |
+| 3.4 | -58.7 | -82.7 | -167.3 | -146.9 |
+| 3.6 | -57.7 | -81.7 | -168.1 | -147.2 |
+| 3.8 | -57.1 | -81 | -169.7 | -147.6 |
+| 4 | -56.4 | -79.9 | -170.8 | -147.7 |
 
 ### Is one draw enough?
 
 The first part of the bound is an average over guesses. The paper takes a single one for each
-picture.
+picture. Here one and ten go side by side, each from two starts.
 
 ## One draw or ten
 
@@ -434,28 +448,31 @@ def with_draws(draws):
 draw_size = best_size(by_bound, learn_x, 20)
 
 
-def one_count(count):
-    return learn(with_draws(count), learn_x, 20, 2, draw_size, looks=10)[1].assign(draws=count)
+def one_count(count, seed):
+    path = learn(with_draws(count), learn_x, new_x, 20, 5, draw_size, looks=10, seed=seed)[1]
+    return path.assign(draws=count, start=seed)
 
 
-draws = pd.concat(side_by_side(one_count, (1, 10)), ignore_index=True)
-draws.pivot(index="millions", columns="draws", values="new").reset_index().round(1)
+draws = pd.concat(side_by_side(one_count, (10, 10, 1, 1), (0, 1, 0, 1)), ignore_index=True)
+draws_table = draws.pivot(index="millions", columns=["draws", "start"], values="new")
+draws_table.columns = [f"{count}, start {seed + 1}" for count, seed in draws_table.columns]
+draws_table.reset_index().round(1)
 ```
 
 **Output**
 
-| millions | 1 | 10 |
-| --- | --- | --- |
-| 0.2 | -127.5 | -125.4 |
-| 0.4 | -121.7 | -120.7 |
-| 0.6 | -119 | -118.5 |
-| 0.8 | -116.4 | -115.4 |
-| 1 | -114.7 | -113.7 |
-| 1.2 | -113.5 | -112.3 |
-| 1.4 | -112.2 | -111.2 |
-| 1.6 | -111.2 | -110.3 |
-| 1.8 | -110.4 | -109.3 |
-| 2 | -109.5 | -109.2 |
+| millions | 10, start 1 | 10, start 2 | 1, start 1 | 1, start 2 |
+| --- | --- | --- | --- | --- |
+| 0.5 | -119.4 | -123.4 | -120.6 | -121.7 |
+| 1 | -113.9 | -115.4 | -114.7 | -115.9 |
+| 1.5 | -110.6 | -112 | -111.6 | -112.6 |
+| 2 | -108.7 | -109.8 | -109.6 | -110.6 |
+| 2.5 | -107.2 | -108.4 | -108 | -109.2 |
+| 3 | -106 | -107.2 | -107 | -107.8 |
+| 3.5 | -105.1 | -106.4 | -106 | -107 |
+| 4 | -104.5 | -105.7 | -105.2 | -106.3 |
+| 4.5 | -103.8 | -105.1 | -104.6 | -105.6 |
+| 5 | -103.4 | -104.6 | -104.2 | -105.2 |
 
 ## Why not the usual slope?
 
@@ -524,7 +541,7 @@ def variances(weights, x, key):
 
 noise = []
 some = jnp.asarray(learn_x[:BATCH])
-on_the_way, _ = learn(by_bound, learn_x, 20, 1, 0.01, looks=10)
+on_the_way, _ = learn(by_bound, learn_x, new_x, 20, 1, 0.01, looks=10)
 start = first_weights(jax.random.PRNGKey(0), 20)
 for seen, weights in (
     (0, start),
@@ -679,7 +696,7 @@ def one_likelihood(count, way):
 
     if way in WAYS:
         size = best_size(WAYS[way], some, 3, hidden=100)
-        on_the_way = learn(WAYS[way], some, 3, MILLIONS, size, hidden=100, looks=LOOKS)[0]
+        on_the_way = learn(WAYS[way], some, new_x, 3, MILLIONS, size, hidden=100, looks=LOOKS)[0]
     else:
         early = {size: next(by_monte_carlo_em(some, 0.1, size, looks=1)) for size in SIZES}
         size = max(SIZES, key=lambda s: likely(early[s], some))
@@ -757,7 +774,7 @@ from scipy.stats import norm
 
 plt.style.use("strata")
 two_size = best_size(by_bound, learn_x, 2)
-two_on_the_way, _ = learn(by_bound, learn_x, 2, 2, two_size, looks=2)
+two_on_the_way, _ = learn(by_bound, learn_x, new_x, 2, 2, two_size, looks=2)
 two = two_on_the_way[-1]
 
 
@@ -804,7 +821,7 @@ worn, new_worn = pictures(clothes_train, 0)[:50000], pictures(clothes_test, 1)
 
 def one_wardrobe(latent, way):
     size = best_size(WAYS[way], worn, latent)
-    path = learn(WAYS[way], worn, latent, 5, size, new=new_worn, looks=10)[1]
+    path = learn(WAYS[way], worn, new_worn, latent, 5, size, looks=10)[1]
     return path.assign(latent=latent, way=way)
 
 
@@ -862,7 +879,8 @@ lead = leads(bounds, after=1)
 end = bounds[bounds["millions"] == bounds["millions"].max()]
 end = end[end["way"] == "the paper's way"].set_index("latent")
 gap = end["learned from"] - end["new"]
-drawn = draws.pivot(index="millions", columns="draws", values="new").iloc[-1]
+drawn = draws.groupby(["millions", "draws"])["new"].mean().unstack()
+behind = (drawn[10] - drawn[1])[drawn.index > drawn.index.max() / 2]
 usual = noise["the usual way"] / noise["KL by hand"]
 by_hand = noise["all drawn"] / noise["KL by hand"]
 final = marginal[(marginal["millions"] == marginal["millions"].max()) & (marginal["of"] == "new")]
@@ -889,8 +907,8 @@ claims = pd.DataFrame(
         ),
         (
             "One draw for each digit is enough in batches of 100",
-            f"{drawn[1]:.1f} with one draw, {drawn[10]:.1f} with ten",
-            word([drawn[1] >= drawn[10] - 1]),
+            f"behind ten draws by {listed(behind)} over the second half, from two starts",
+            word(behind <= 1),
         ),
         (
             "The usual slope is far too noisy",
@@ -925,7 +943,7 @@ claims
 | It ends at a better bound than wake and sleep, for every number of latent variables | ahead by 9.2, 8.4, 7.8, 14.4, 41.0 with 3, 5, 10, 20 and 200 | holds |
 | It gets there faster | never less than 2.2 ahead after the first million digits | holds |
 | More latent variables than needed do not overfit | new digits: -101.5 with 20, -105.8 with 200; ahead on the ones learned from by 2.0 and 0.8 | in part |
-| One draw for each digit is enough in batches of 100 | -109.5 with one draw, -109.2 with ten | holds |
+| One draw for each digit is enough in batches of 100 | behind ten draws by 0.8, 0.7, 0.7, 0.7, 0.7 over the second half, from two starts | holds |
 | The usual slope is far too noisy | 12,285 to 86,557 times the variance | holds |
 | Working out the KL part by hand gives less noise | drawing it gives 2.61, 1.19, 1.11, 1.11 times the variance | holds |
 | New digits are more likely than after wake and sleep | by 4.1, 10.6 with 1,000 and 50,000 to learn from | holds |
@@ -933,8 +951,8 @@ claims
 
 ## Did the paper hold up?
 
-Its main claims were listed, with the marks to pass, before the first result. No mark was changed.
-What differs from the paper, and what was settled later:
+Its main claims were listed, with the marks to pass, before the first result. No mark was made
+easier. What differs from the paper, and what was settled later:
 
 - **More hidden numbers.** The paper says only that more of them do not lead to more overfitting,
   and that much holds: 200 are less far ahead on their own digits than 20. The mark asks for more,
@@ -942,7 +960,7 @@ What differs from the paper, and what was settled later:
   out as well, so this is not overfitting.
 - **How long.** The paper goes on to 100 million digits seen. A trial here stopped at 5 million,
   where 200 hidden numbers were still gaining, so every run was made twice as long before the
-  results below. The clothes stop at 5 million, and one draw against ten at 2 million.
+  results below. The clothes, and one draw against ten, stop at 5 million.
 - **The digits** are turned into ink and no ink once, with each grey as the chance of ink. The
   paper does not say how it treats greys, so the numbers here are for comparing ways, not for
   comparing with its figures.
@@ -950,6 +968,10 @@ What differs from the paper, and what was settled later:
   estimate. It was checked against 400,000 plain draws. 300 digits of each kind are judged.
 - **The slope with the others' average taken off** and **the clothes** were added after the trial,
   with the same marks.
+- **Two tests were made stricter after a code review.** Both had looked only at the last moment of
+  a run. One draw now has to keep up with ten at every look of the second half, from two starts.
+  With 1,000 digits, each size is now judged on new digits at its best moment, and what had been
+  *holds* became *in part*.
 
 A cell that says *not tested* is one that this notebook cannot answer.
 
@@ -962,6 +984,7 @@ A cell that says *not tested* is one that this notebook cannot answer.
 NOTHING = ("", "not tested")
 own, here = claims["verdict"], claims["here"]
 worn_lead = leads(clothes, after=1)
+few_best = few.groupby("latent")["new"].max()
 few_end = few[few["millions"] == few["millions"].max()].set_index("latent")
 few_gap = few_end["learned from"] - few_end["new"]
 calmer = noise["the usual way, compared"] / noise["KL by hand"]
@@ -981,15 +1004,10 @@ MAIN = [
         "section 5; its figure 2",
         (here[2], own[2]),
         (
-            f"with 1,000 digits, new ones: {few_end['new'][20]:.1f} with 20, "
-            f"{few_end['new'][200]:.1f} with 200; ahead on the ones learned from by "
+            f"with 1,000 digits, new ones at their best: {few_best[20]:.1f} with 20, "
+            f"{few_best[200]:.1f} with 200; at the end ahead on the ones learned from by "
             f"{few_gap[20]:.1f} and {few_gap[200]:.1f}",
-            word(
-                [
-                    few_end["new"][200] >= few_end["new"][20] - 1,
-                    few_gap[200] <= few_gap[20] + 1,
-                ]
-            ),
+            word([few_best[200] >= few_best[20] - 1, few_gap[200] <= few_gap[20] + 1]),
         ),
     ),
     (
@@ -1035,8 +1053,8 @@ main_claims
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
 | It learns faster and ends better than wake and sleep, for any number of latent variables | section 5; its figure 2 | ahead by 9.2, 8.4, 7.8, 14.4, 41.0 with 3, 5, 10, 20 and 200; never less than 2.2 ahead after the first million digits | holds | clothes: ahead by 8.9, 5.7, 84.8 with 3, 20 and 200 | holds |
-| More latent variables than needed do not overfit | section 5; its figure 2 | new digits: -101.5 with 20, -105.8 with 200; ahead on the ones learned from by 2.0 and 0.8 | in part | with 1,000 digits, new ones: -155.8 with 20, -145.3 with 200; ahead on the ones learned from by 87.2 and 53.5 | holds |
-| One random draw for each digit is enough in batches of 100 | section 2.3 | -109.5 with one draw, -109.2 with ten | holds |  | not tested |
+| More latent variables than needed do not overfit | section 5; its figure 2 | new digits: -101.5 with 20, -105.8 with 200; ahead on the ones learned from by 2.0 and 0.8 | in part | with 1,000 digits, new ones at their best: -142.7 with 20, -145.1 with 200; at the end ahead on the ones learned from by 114.4 and 67.8 | in part |
+| One random draw for each digit is enough in batches of 100 | section 2.3 | behind ten draws by 0.8, 0.7, 0.7, 0.7, 0.7 over the second half, from two starts | holds |  | not tested |
 | Its slope is far less noisy than the usual one | sections 2.2 and 2.4 | 12,285 to 86,557 times the variance | holds | the usual one with the others' average taken off: 478 to 1,122 times the variance | holds |
 | Working out the KL part by hand makes it less noisy still | section 2.3 | drawing it gives 2.61, 1.19, 1.11, 1.11 times the variance | holds |  | not tested |
 | New digits are more likely than after wake and sleep, and than after Monte Carlo EM when there is a lot to learn from | section 5; its figure 3 | wake and sleep: by 4.1, 10.6 with 1,000 and 50,000 to learn from; Monte Carlo EM: behind by 2.7, 3.3 with 1,000 and 50,000 | holds |  | not tested |
@@ -1044,9 +1062,9 @@ main_claims
 
 ## Use it
 
-- **Your own data.** `learn(by_bound, x, latent, millions, size)` takes rows of zeros and ones, and
-  gives the weights along the way and the bound. For other kinds of numbers, change `log_picture`:
-  it is the only place that knows what a pixel is.
+- **Your own data.** `learn(by_bound, x, new, latent, millions, size)` takes rows of zeros and ones
+  to learn from, new ones to watch, and gives the weights along the way and the bound. For other
+  kinds of numbers, change `log_picture`: it is the only place that knows what a pixel is.
 - **Draw something new.** Draw `z` from a standard normal, and hand it to the decoder as `draw_map`
   does.
 - **Watch new examples.** With few to learn from, stop when their bound stops going up.

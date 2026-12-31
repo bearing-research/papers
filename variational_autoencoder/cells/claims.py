@@ -26,7 +26,8 @@ lead = leads(bounds, after=1)
 end = bounds[bounds["millions"] == bounds["millions"].max()]
 end = end[end["way"] == "the paper's way"].set_index("latent")
 gap = end["learned from"] - end["new"]
-drawn = draws.pivot(index="millions", columns="draws", values="new").iloc[-1]
+drawn = draws.groupby(["millions", "draws"])["new"].mean().unstack()
+behind = (drawn[10] - drawn[1])[drawn.index > drawn.index.max() / 2]
 usual = noise["the usual way"] / noise["KL by hand"]
 by_hand = noise["all drawn"] / noise["KL by hand"]
 final = marginal[(marginal["millions"] == marginal["millions"].max()) & (marginal["of"] == "new")]
@@ -53,8 +54,8 @@ claims = pd.DataFrame(
         ),
         (
             "One draw for each digit is enough in batches of 100",
-            f"{drawn[1]:.1f} with one draw, {drawn[10]:.1f} with ten",
-            word([drawn[1] >= drawn[10] - 1]),
+            f"behind ten draws by {listed(behind)} over the second half, from two starts",
+            word(behind <= 1),
         ),
         (
             "The usual slope is far too noisy",

@@ -2,7 +2,8 @@
 # @timeout 3600
 def one_of_few(latent):
     size = best_size(by_bound, learn_x[:1000], latent)
-    return learn(by_bound, learn_x[:1000], latent, 2, size, looks=10)[1].assign(latent=latent)
+    path = learn(by_bound, learn_x[:1000], new_x, latent, 4, size, looks=20)[1]
+    return path.assign(latent=latent)
 
 
 few = pd.concat(side_by_side(one_of_few, (20, 200)), ignore_index=True)
