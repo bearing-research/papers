@@ -35,6 +35,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
+- [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
 - [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
 
@@ -93,6 +94,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Generative models
 
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
+- [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
 
 ### Graphs
 
@@ -123,6 +125,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
+- [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
 
 ### Optimization
 
@@ -188,6 +191,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### 2014
 
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
+- [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
 
 ### 2013
 
@@ -228,6 +232,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), 8 of 8 main claims tested: 1 holds, 6 hold in part, 1 does not hold
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), 7 of 8 main claims tested: 3 hold, 4 hold in part
+- [Generative Adversarial Nets](generative_adversarial_nets/), 7 of 8 main claims tested: 1 holds, 3 hold in part, 3 do not hold
 - [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 3 hold, 4 hold in part
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
