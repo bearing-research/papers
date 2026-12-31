@@ -1,0 +1,9 @@
+title = "Distributed Representations of Words and Phrases and their Compositionality"
+authors = ["Tomas Mikolov", "Ilya Sutskever", "Kai Chen", "Greg Corrado", "Jeffrey Dean"]
+venue = "NeurIPS"
+year = 2013
+link = "https://arxiv.org/abs/1310.4546"
+topics = ["Language", "Word embeddings"]
+finding = "Words get rows of numbers from the company they keep, and sums of them answer questions. On 20 million words of Wikipedia, fifty times less than the paper had, its ways to learn hardly differ and more text helps far more. Skipping frequent words makes learning twice as fast. A table of plain counts comes close to it."
+download = "420 MB"
+time = "about an hour"
