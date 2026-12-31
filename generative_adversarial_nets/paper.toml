@@ -1,0 +1,9 @@
+title = "Generative Adversarial Nets"
+authors = ["Ian Goodfellow", "Jean Pouget-Abadie", "Mehdi Mirza", "Bing Xu", "David Warde-Farley", "Sherjil Ozair", "Aaron Courville", "Yoshua Bengio"]
+venue = "NeurIPS"
+year = 2014
+link = "https://arxiv.org/abs/1406.2661"
+topics = ["Neural networks", "Generative models"]
+finding = "Two networks playing against each other do learn to make digits, without copying any. They score 164 where the paper has 225, and one of three games ends in the same few dots each time. A list of averages scores higher than real digits do, so the score itself says little."
+download = "12 MB"
+time = "about 40 minutes"
