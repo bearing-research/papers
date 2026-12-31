@@ -40,7 +40,7 @@ gain_error = gain.std() / len(gain) ** 0.5
 
 shared = steady.groupby(["reviews of", "model", "samples"])[["as in the paper", "constant fitted"]]
 shared = shared.mean().unstack("samples")
-as_they_are, as_written = (row for _, row in posts_table.iterrows())
+as_they_are, as_written = (row for _, row in posts_table.set_index("posts").iterrows())
 
 claims = pd.DataFrame(
     [

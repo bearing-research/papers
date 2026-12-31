@@ -42,9 +42,9 @@ MAIN = [
         (f"on random splits, clearly best on {clear.sum()} of {len(clear)} networks", word(clear)),
     ),
     (
-        "Its time grows in line with the links, and it trains fast",
+        "Its training time grows in line with the links",
         "abstract; figure 2",
-        UNTESTED,
+        (claims["here"].iloc[-1], claims["verdict"].iloc[-1]),
         UNTESTED,
     ),
 ]

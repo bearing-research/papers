@@ -20,10 +20,10 @@ goes wrong.
 - On film reviews Adam matches AdaGrad, but not by leaving SGD far behind. The paper's figure has
   SGD about 45% higher. Here, with its momentum and step size searched, it is 4% higher, and all
   three get 11.4% of new reviews wrong.
-- On a network, Adam gains on AdaGrad and ties with it after 15 passes. The other three end at
-  least 30% higher. The paper's figure runs for 200 passes, and most of Adam's lead comes later.
+- On a network, Adam does not pull ahead of the rest. The paper's figure runs for 200 passes, and
+  after 50 its Adam is already 17% below the next best. Here, after 50, AdaGrad is 13% below Adam.
 - The usual step size, 0.001, is within 3% of the best on the two simple problems. On the network
-  a smaller one, 0.0003, ends 38% lower.
+  a smaller one, 0.0003, ends at a third of its cost.
 - Its other two claims that could be tested hold. Give each weight's gradient its own scale, and
   nothing changes, until gradients get about a million times smaller. And without its correction,
   the network that draws digits trains badly at three of five step sizes when beta2 is 0.9999.
@@ -36,4 +36,4 @@ on how they are tuned was shown by [Choi et al. (2019)](https://arxiv.org/abs/19
 [Schmidt, Schneider and Hennig (2021)](https://arxiv.org/abs/2007.01547), on much larger
 problems.
 
-Press **Run All**. The first run downloads 53 MB. The rest takes about 26 minutes on four cores.
+Press **Run All**. The first run downloads 53 MB. The rest takes about 50 minutes on four cores.
