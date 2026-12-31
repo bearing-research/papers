@@ -1,0 +1,9 @@
+title = "Understanding Black-box Predictions via Influence Functions"
+authors = ["Pang Wei Koh", "Percy Liang"]
+venue = "ICML"
+year = 2017
+link = "https://arxiv.org/abs/1703.04730"
+topics = ["Explanations", "Data quality"]
+finding = "A formula says what a model would do had it not seen one example. For a simple classifier it is as good as exact, and for a small network the correlation is 0.91. For large groups of examples it can say less than half of what happens. Its tests on photos were not repeated."
+download = "66 MB"
+time = "about 40 minutes"
