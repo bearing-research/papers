@@ -34,6 +34,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
+- [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
 - [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
 
 ### PNAS
@@ -103,6 +104,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Language
 
 - [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
+- [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
 
 ### Neural networks
 
@@ -140,6 +142,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Word embeddings
 
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
+- [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
 
 ## By year
 
@@ -179,6 +182,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
 
+### 2013
+
+- [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
+
 ### 2008
 
 - [Isolation Forest](isolation_forest/), Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008
@@ -212,6 +219,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Mixed
 
+- [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), 8 of 8 main claims tested: 1 holds, 6 hold in part, 1 does not hold
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), 7 of 8 main claims tested: 3 hold, 4 hold in part
 - [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 3 hold, 4 hold in part
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
