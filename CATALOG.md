@@ -21,6 +21,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### ICML
 
+- [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
 
@@ -106,9 +107,14 @@ change a paper's `paper.toml` or its notebook instead.
 - [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
 
+### Learning from few examples
+
+- [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
+
 ### Neural networks
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
+- [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
@@ -160,6 +166,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### 2017
 
+- [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
@@ -222,5 +229,6 @@ change a paper's `paper.toml` or its notebook instead.
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), 8 of 8 main claims tested: 1 holds, 6 hold in part, 1 does not hold
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), 7 of 8 main claims tested: 3 hold, 4 hold in part
 - [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 3 hold, 4 hold in part
+- [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 2 hold, 3 hold in part
