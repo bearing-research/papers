@@ -16,8 +16,8 @@ better.
 
 **What came out**
 
-- **More text is what counts.** Each doubling, from 2.5 to 20 million words, adds more right answers
-  than another way to learn does. With false words it goes from 1.5 to 26.6%, with the tree from 5.3
+- **More text is what counts.** Each doubling, from 2.4 to 20 million words, adds more right answers
+  than another way to learn does. With false words it goes from 2.0 to 26.6%, with the tree from 4.2
   to 29.9%.
 - **The ways to learn hardly differ on a text this short,** 29 to 32% with all words. Fifteen false
   words are a little better than the tree, five are not. Noise contrast, the older way that the
@@ -36,4 +36,4 @@ better.
   [Levy, Goldberg and Dagan](https://aclanthology.org/Q15-1016/) showed in 2015 how close the two
   can be.
 
-Press **Run All**. The first run downloads 420 MB. The rest takes about TODO on four cores.
+Press **Run All**. The first run downloads 420 MB. The rest takes about an hour on four cores.

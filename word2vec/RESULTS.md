@@ -16,8 +16,8 @@ better.
 
 **What came out**
 
-- **More text is what counts.** Each doubling, from 2.5 to 20 million words, adds more right answers
-  than another way to learn does. With false words it goes from 1.5 to 26.6%, with the tree from 5.3
+- **More text is what counts.** Each doubling, from 2.4 to 20 million words, adds more right answers
+  than another way to learn does. With false words it goes from 2.0 to 26.6%, with the tree from 4.2
   to 29.9%.
 - **The ways to learn hardly differ on a text this short,** 29 to 32% with all words. Fifteen false
   words are a little better than the tree, five are not. Noise contrast, the older way that the
@@ -36,7 +36,7 @@ better.
   [Levy, Goldberg and Dagan](https://aclanthology.org/Q15-1016/) showed in 2015 how close the two
   can be.
 
-Press **Run All**. The first run downloads 420 MB. The rest takes about TODO on four cores.
+Press **Run All**. The first run downloads 420 MB. The rest takes about an hour on four cores.
 
 ## Twenty million words of Wikipedia
 
@@ -767,20 +767,25 @@ below: a part of the text, doubled three times.
 ```python
 # @name Does more text help?
 # @timeout 3600
-growth = pd.DataFrame(
-    [
-        {"words, millions": round((some >= 0).sum() / 1e6, 1), "way": name}
-        | scored(judged(WAYS[name], text=plain._replace(row=some))[2], np.nan)
-        for name in ("5 false words", "tree")
-        for part in (8, 4, 2)
-        for some in [plain.row[: len(plain.row) // part]]
-    ]
-    + [
-        {"words, millions": round((plain.row >= 0).sum() / 1e6, 1), "way": name}
-        | scored(rights[name, True, 0], np.nan)
-        for name in ("5 false words", "tree")
-    ]
-)
+def from_part(way, part):
+    """Learn from the first part of the text alone, with its own words and counts, and score it on
+    all the questions. One with a word that this part has fewer than five times is wrong."""
+    text = renumbered(plain.row[: len(plain.row) // part], plain.words)
+    number = {word: n for n, word in enumerate(text.words)}
+    here = np.array([number.get(word, -1) for word in plain.words])[asked]
+    known, right = (here >= 0).all(axis=1), np.zeros(len(asked), bool)
+    right[known] = answers(learn(way, text), here[known])
+    return text.counts.sum() / 1e6, right
+
+
+growth = []
+for name in ("5 false words", "tree"):
+    for part in (8, 4, 2):
+        words, right = from_part(WAYS[name], part)
+        growth.append({"words, millions": round(words, 1), "way": name, "all": 100 * right.mean()})
+    whole = {"words, millions": round(plain.counts.sum() / 1e6, 1), "way": name}
+    growth.append(whole | {"all": 100 * rights[name, True, 0].mean()})
+growth = pd.DataFrame(growth)
 growth.pivot(index="words, millions", columns="way", values="all").reset_index().round(1)
 ```
 
@@ -788,9 +793,9 @@ growth.pivot(index="words, millions", columns="way", values="all").reset_index()
 
 | words, millions | 5 false words | tree |
 | --- | --- | --- |
-| 2.5 | 1.5 | 5.3 |
-| 4.9 | 6.4 | 12.4 |
-| 9.9 | 15.1 | 21 |
+| 2.4 | 2 | 4.2 |
+| 4.9 | 6.7 | 11.2 |
+| 9.8 | 15.6 | 21.4 |
 | 19.6 | 26.6 | 29.9 |
 
 ## Is it the learning, or the counting?
@@ -1017,7 +1022,7 @@ claims
 | False words are best drawn by frequency to the power 3/4 | 27.5% right, against 27.7% by plain frequency and 14.9% with even odds | in part |
 | For phrases the tree is best, once frequent words are left out | 3.5% right, against 2.2 and 0.9% with 15 and 5 false words | in part |
 | Adding two words gives what they mean together | the wanted word is among the nearest five of 18% of 38 sums, and of 0 and 0% of the words alone | in part |
-| More text makes better words | 5 false words: 1.5, 6.4, 15.1, 26.6; tree: 5.3, 12.4, 21.0, 29.9% right as the text doubles | holds |
+| More text makes better words | 5 false words: 2.0, 6.7, 15.6, 26.6; tree: 4.2, 11.2, 21.4, 29.9% right as the text doubles | holds |
 
 ## Did the paper hold up?
 
@@ -1058,11 +1063,12 @@ WHERE = (
     "section 4.1",
 )
 scores = against.set_index("words from")
-by_counting, by_learning = scores["all"]["counting"], scores["all"][few]
+by_counting, by_learning = scores["all"]["counting"], scores["all"].drop("counting")
 BEYOND = {
     0: (
-        f"does counting do as well: {by_counting:.1f}% right, against {by_learning:.1f}% learned",
-        word([by_counting >= by_learning - 3]),
+        f"does counting do as well: {by_counting:.1f}% right, against {between(by_learning)}% by "
+        "learning",
+        word(by_counting >= by_learning - 3),
     ),
 }
 main_claims = pd.DataFrame(
@@ -1081,14 +1087,14 @@ main_claims
 
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
-| False words beat the tree on analogies | abstract; section 3; table 1 | 28.6 to 29.4% right with 5 and 29.8 to 31.1% with 15, against 28.9 to 28.9% with the tree | in part | does counting do as well: 38.6% right, against 39.7% learned | holds |
+| False words beat the tree on analogies | abstract; section 3; table 1 | 28.6 to 29.4% right with 5 and 29.8 to 31.1% with 15, against 28.9 to 28.9% with the tree | in part | does counting do as well: 38.6% right, against 39.7 to 47.4% by learning | in part |
 | They are a little better than noise contrast | section 3; table 1 | 28.6 to 29.4% against 31.2 to 32.3% | does not hold |  | not tested |
 | Leaving out most of the frequent words is several times faster, and better | sections 2.3 and 3; table 1 | 1.8 to 2.4 times as fast; 5 false words from 29.0 to 27.5%, the tree from 28.9 to 30.5% | in part |  | not tested |
 | It makes rare words better | section 2.3 | rarer half of the questions: 5 false words from 15.8 to 14.1%, the tree from 19.2 to 20.3% | in part |  | not tested |
 | False words are best drawn by frequency to the power 3/4 | section 2.2 | 27.5% right, against 27.7% by plain frequency and 14.9% with even odds | in part |  | not tested |
 | For phrases the tree is best, once frequent words are left out | section 4.1; table 3 | 3.5% right, against 2.2 and 0.9% with 15 and 5 false words | in part |  | not tested |
 | Adding two words gives what they mean together | section 5; table 5 | the wanted word is among the nearest five of 18% of 38 sums, and of 0 and 0% of the words alone | in part |  | not tested |
-| More text makes better words | section 4.1 | 5 false words: 1.5, 6.4, 15.1, 26.6; tree: 5.3, 12.4, 21.0, 29.9% right as the text doubles | holds |  | not tested |
+| More text makes better words | section 4.1 | 5 false words: 2.0, 6.7, 15.6, 26.6; tree: 4.2, 11.2, 21.4, 29.9% right as the text doubles | holds |  | not tested |
 
 ## Use it
 

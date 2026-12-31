@@ -6,7 +6,7 @@ its program, word2vec: give every word a short row of numbers, so that *king −
 near *queen*. Here are its tricks in a page of Python, learned from 20 million words of Wikipedia in
 a few minutes each.
 
-The first run downloads 420 MB. The rest takes about TODO on four cores.
+The first run downloads 420 MB. The rest takes about an hour on four cores.
 
 ![Questions answered right by each way to learn, with and without the frequent words](results/1.png)
 
@@ -22,7 +22,7 @@ shorter, so the scores are lower, and the question is only which way is better.
 | The tree | 47% | 28.9% |
 | Noise contrast, 5 false words | 53% | 31.8% |
 
-- **More text is what counts.** Each doubling, from 2.5 to 20 million words, adds
+- **More text is what counts.** Each doubling, from 2.4 to 20 million words, adds
   more than another way to learn does.
 - **On a short text the ways hardly differ,** and noise contrast, which the paper beats, is a little
   ahead.
@@ -40,8 +40,8 @@ shorter, so the scores are lower, and the question is only which way is better.
 - **Fast code in a cell.** Learning is one loop in [Numba](https://numba.pydata.org) that uses every
   core.
 - **`# @fetch`** keeps the downloads, and `# @timeout` gives the long cells their time.
-- **Caching.** The text and each set of vectors are stored results. Ask new questions, and nothing
-  is learned again.
+- **Caching.** The text and each set of vectors are stored results. Change a claim or a figure, and
+  nothing is learned again.
 
 ## Data
 

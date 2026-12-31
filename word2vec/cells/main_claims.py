@@ -11,11 +11,12 @@ WHERE = (
     "section 4.1",
 )
 scores = against.set_index("words from")
-by_counting, by_learning = scores["all"]["counting"], scores["all"][few]
+by_counting, by_learning = scores["all"]["counting"], scores["all"].drop("counting")
 BEYOND = {
     0: (
-        f"does counting do as well: {by_counting:.1f}% right, against {by_learning:.1f}% learned",
-        word([by_counting >= by_learning - 3]),
+        f"does counting do as well: {by_counting:.1f}% right, against {between(by_learning)}% by "
+        "learning",
+        word(by_counting >= by_learning - 3),
     ),
 }
 main_claims = pd.DataFrame(
