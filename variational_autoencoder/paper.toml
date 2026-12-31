@@ -1,0 +1,9 @@
+title = "Auto-Encoding Variational Bayes"
+authors = ["Diederik P. Kingma", "Max Welling"]
+venue = "ICLR"
+year = 2014
+link = "https://arxiv.org/abs/1312.6114"
+topics = ["Neural networks", "Generative models"]
+finding = "A pair of networks learns to guess a few hidden numbers behind a picture and to draw it from them, and beats the older wake and sleep with every number of hidden numbers tried. Spare ones do not make it learn by heart, but they do cost a little. Its test on pictures of a face was not repeated."
+download = "42 MB"
+time = "about 50 minutes"

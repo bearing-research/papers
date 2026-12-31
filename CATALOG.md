@@ -17,6 +17,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
+- [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
 
 ### ICML
 
@@ -80,6 +81,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 
+### Generative models
+
+- [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
+
 ### Graphs
 
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
@@ -93,6 +98,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
+- [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
 
 ### Optimization
 
@@ -143,6 +149,10 @@ change a paper's `paper.toml` or its notebook instead.
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
+### 2014
+
+- [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
+
 ### 2008
 
 - [Isolation Forest](isolation_forest/), Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008
@@ -164,6 +174,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 8 hold, 2 hold in part
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
+- [Auto-Encoding Variational Bayes](variational_autoencoder/), 6 of 7 main claims tested: 5 hold, 1 holds in part
 - [Isolation Forest](isolation_forest/), 6 of 6 main claims tested: 4 hold, 2 hold in part
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), 4 of 5 main claims tested: 2 hold, 2 hold in part
 - [On Calibration of Modern Neural Networks](network_calibration/), 3 of 5 main claims tested: 2 hold, 1 holds in part
