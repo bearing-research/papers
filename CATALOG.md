@@ -34,6 +34,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### NeurIPS
 
 - [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
+- [Neural Ordinary Differential Equations](neural_odes/), Ricky T. Q. Chen, Yulia Rubanova, Jesse Bettencourt and David Duvenaud, NeurIPS 2018
 - [A Unified Approach to Interpreting Model Predictions](shap_values/), Scott M. Lundberg and Su-In Lee, NeurIPS 2017
 - [Prototypical Networks for Few-shot Learning](prototypical_networks/), Jake Snell, Kevin Swersky and Richard Zemel, NeurIPS 2017
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017
@@ -99,6 +100,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Generative models
 
+- [Neural Ordinary Differential Equations](neural_odes/), Ricky T. Q. Chen, Yulia Rubanova, Jesse Bettencourt and David Duvenaud, NeurIPS 2018
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
 - [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
 
@@ -123,6 +125,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Neural networks
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
+- [Neural Ordinary Differential Equations](neural_odes/), Ricky T. Q. Chen, Yulia Rubanova, Jesse Bettencourt and David Duvenaud, NeurIPS 2018
 - [On the Convergence of Adam and Beyond](adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
@@ -178,6 +181,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### 2018
 
+- [Neural Ordinary Differential Equations](neural_odes/), Ricky T. Q. Chen, Yulia Rubanova, Jesse Bettencourt and David Duvenaud, NeurIPS 2018
 - [On the Convergence of Adam and Beyond](adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018
 - [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
 
@@ -253,6 +257,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Mixed
 
+- [Neural Ordinary Differential Equations](neural_odes/), 8 of 8 main claims tested: 3 hold, 3 hold in part, 2 do not hold
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), 8 of 8 main claims tested: 1 holds, 6 hold in part, 1 does not hold
 - [On the Convergence of Adam and Beyond](adam_convergence/), 7 of 8 main claims tested: 4 hold, 2 hold in part, 1 does not hold
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), 7 of 8 main claims tested: 3 hold, 4 hold in part
