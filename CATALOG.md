@@ -40,6 +40,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
 - [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
+- [Practical Bayesian Optimization of Machine Learning Algorithms](bayesian_optimization/), Jasper Snoek, Hugo Larochelle and Ryan P. Adams, NeurIPS 2012
 - [Random Features for Large-Scale Kernel Machines](random_features/), Ali Rahimi and Benjamin Recht, NeurIPS 2007
 
 ### PNAS
@@ -138,6 +139,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [On the Convergence of Adam and Beyond](adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 - [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
+- [Practical Bayesian Optimization of Machine Learning Algorithms](bayesian_optimization/), Jasper Snoek, Hugo Larochelle and Ryan P. Adams, NeurIPS 2012
 
 ### Pruning
 
@@ -208,6 +210,10 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado and Jeffrey Dean, NeurIPS 2013
 
+### 2012
+
+- [Practical Bayesian Optimization of Machine Learning Algorithms](bayesian_optimization/), Jasper Snoek, Hugo Larochelle and Ryan P. Adams, NeurIPS 2012
+
 ### 2008
 
 - [Isolation Forest](isolation_forest/), Fei Tony Liu, Kai Ming Ting and Zhi-Hua Zhou, ICDM 2008
@@ -250,4 +256,5 @@ change a paper's `paper.toml` or its notebook instead.
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 2 hold, 3 hold in part
+- [Practical Bayesian Optimization of Machine Learning Algorithms](bayesian_optimization/), 5 of 8 main claims tested: 2 hold, 1 holds in part, 2 do not hold
 - [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), 4 of 8 main claims tested: 3 hold in part, 1 does not hold
