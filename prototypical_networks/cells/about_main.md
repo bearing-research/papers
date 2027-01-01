@@ -11,4 +11,7 @@ not quite like the paper:
 - **Each layer is leveled with the same numbers in every test**, those of a thousand drawings it
   learned from. A network then cannot peek at the other drawings of a test.
 
+- **Each way is taught once.** The standard errors tell how much the games vary, not how much
+  another start would, so a lead of a point or less may be chance.
+
 A cell that says *not tested* is one where there was nothing simple to add.

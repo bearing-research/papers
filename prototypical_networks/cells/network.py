@@ -106,20 +106,22 @@ def turned(drawings, turns):
     return out
 
 
-def teach(lesson, rows, seed=0):
-    """Teach a network, and keep the means and variances of a thousand drawings it learned from,
-    so that where it puts a drawing later does not depend on the others."""
-    net = start(jax.random.key(seed))
+def teach(lesson, rows):
+    """Teach a network, and keep the means and variances of a thousand drawings like those it
+    learned from, so that where it puts a drawing later does not depend on the others."""
+    net = start(jax.random.key(0))
     still = jax.tree.map(jnp.zeros_like, net)
     state = (net, still, still)
-    draw = np.random.default_rng(seed)
+    draw = np.random.default_rng(0)
     each = lesson.shown + lesson.asked
+
+    def some(kinds, each):
+        """So many characters, each turned some way, and so many drawings of each."""
+        which = draw.choice(4 * len(rows), kinds, replace=False)
+        people = draw.random((kinds, 20)).argsort(axis=1)[:, :each]
+        return turned(characters[rows[which // 4][:, None], people], which % 4)
+
     for t in range(1, lesson.steps + 1):
-        games = []
-        for _ in range(lesson.games):
-            which = draw.choice(4 * len(rows), lesson.kinds, replace=False)
-            people = draw.random((lesson.kinds, 20)).argsort(axis=1)[:, :each]
-            games.append(turned(characters[rows[which // 4][:, None], people], which % 4))
-        state = one_step(state, float(t), np.array(games), lesson)
-    some = characters[rows[:250], :4].reshape(-1, 28, 28)
-    return state[0], places(state[0], some)[1]
+        games = np.array([some(lesson.kinds, each) for _ in range(lesson.games)])
+        state = one_step(state, float(t), games, lesson)
+    return state[0], places(state[0], some(250, 4).reshape(-1, 28, 28))[1]

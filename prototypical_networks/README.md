@@ -18,8 +18,8 @@ Drawings named right, in percent, averaged over a thousand games with new charac
 | The paper | 98.8 | 99.7 | 96.0 | 98.9 |
 | Here | 98.3 | 99.6 | 94.8 | 98.7 |
 | Here, taught with 5 characters at a time | 96.7 | 99.2 | 90.1 | 97.4 |
-| Matching networks, as first described | 85.4 | 90.1 | 67.6 | 74.3 |
-| Matching networks, cosine times 10 | 96.2 | 99.1 | 89.3 | 97.0 |
+| Matching networks, as first described | 85.6 | 90.2 | 67.9 | 74.4 |
+| Matching networks, cosine times 10 | 96.3 | 99.1 | 89.3 | 97.0 |
 
 These networks were shown one drawing of each character as they learned.
 
@@ -28,14 +28,16 @@ These networks were shown one drawing of each character as they learned.
 - **It beats matching networks, but not by as much as it looks.** Those compare by the cosine, which
   lies between -1 and 1, so a network that learns with it can never be sure. Multiplied by ten, as
   others have done since, it makes up most of the gap. The prototypes stay ahead by 5.5 points among
-  twenty characters from one drawing, and by 1.1 from five. The paper's own matching networks reach
+  twenty characters from one drawing, and by 1.2 from five. The paper's own matching networks reach
   93.8 and 98.5, so even these are weaker than those.
 - **Teach with many characters at a time.** With 60 in place of 5, and as many drawings seen, it is
-  4.7 points better among twenty.
+  4.7 points better among twenty and 1.6 among five.
 - **As many drawings as in the test? Only from one.** To be tested with one, learn with one: that is
-  1.5 points better. To be tested with five it makes no real difference.
-- **New alphabets are harder.** With no character of their alphabets seen in learning, 92.4% are
-  right among twenty. With other characters of theirs seen, 94.4%.
+  1.4 points better. To be tested with five it makes no real difference.
+- **New alphabets are harder.** With no character of their alphabets seen in learning, 92.5% are
+  right among twenty. With other characters of theirs seen, 94.5%.
+- **Each way is taught once.** Another start would move these numbers a little, so a lead of a point
+  or less may be chance.
 
 Not tested: the photos of a hundred things, which would take far longer, and the birds named from
 descriptions, whose features could not be downloaded.

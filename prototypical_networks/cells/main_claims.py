@@ -23,8 +23,8 @@ MAIN = [
             "new alphabets, not only new characters: "
             f"{percent('no strange alphabet', 20, 1):.1f}% among twenty from one, and "
             f"{percent('other characters of theirs too', 20, 1):.1f}% for a network that saw other "
-            "characters of them",
-            word([strangers[0] <= 2]),
+            f"characters of them, apart {points([strangers])}; to hold, surely no more than 2",
+            word([strangers[0] + 2 * strangers[1] <= 2]),
         ),
     ),
     (

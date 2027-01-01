@@ -9,7 +9,7 @@ def word(marks):
 
 def ahead(better, worse, kinds, shown):
     """How much more one network names right than another in the same games, and the standard
-    error of that."""
+    error of that. It tells how much the games vary, not how much another start would."""
     gap = games[better, kinds, shown] - games[worse, kinds, shown]
     return gap.mean(), gap.std(ddof=1) / len(gap) ** 0.5
 
@@ -34,7 +34,9 @@ over_matching = [
     ahead(f"prototypes, {shown} shown", f"matching, {shown} shown", kinds, shown)
     for kinds, shown in GAMES
 ]
-more_kinds = ahead("prototypes, 1 shown", "prototypes, taught with 5 kinds", 20, 1)
+more_kinds = [
+    ahead("prototypes, 1 shown", "prototypes, taught with 5 kinds", kinds, 1) for kinds in (5, 20)
+]
 same_shown = [
     ahead(f"prototypes, {own} shown", f"prototypes, {other} shown", 20, own)
     for own, other in ((1, 5), (5, 1))
@@ -42,9 +44,10 @@ same_shown = [
 claims = pd.DataFrame(
     [
         (
-            "It names new characters from one or five examples as well as the best before it: "
-            "98.8 and 99.7% among five, 96.0 and 98.9% among twenty",
-            ", ".join(f"{right:.1f}" for right in ours.values()) + "%",
+            "It names new characters from one or five examples: 98.8 and 99.7% right among five, "
+            "96.0 and 98.9% among twenty",
+            ", ".join(f"{right:.1f}" for right in ours.values())
+            + "%; to hold, each has to be at most half a point lower",
             word(ours[game] >= PAPER[game] - 0.5 for game in GAMES),
         ),
         (
@@ -54,9 +57,9 @@ claims = pd.DataFrame(
         ),
         (
             "It helps to teach with more kinds at a time than in the test",
-            "60 in place of 5, as many drawings seen, among twenty from one: "
-            + points([more_kinds]),
-            word([clearly(more_kinds)]),
+            "60 in place of 5, as many drawings seen, from one among five and among twenty: "
+            + points(more_kinds),
+            word(clearly(gap) for gap in more_kinds),
         ),
         (
             "It is best to teach with as many examples of each as in the test",

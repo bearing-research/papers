@@ -216,23 +216,25 @@ def turned(drawings, turns):
     return out
 
 
-def teach(lesson, rows, seed=0):
-    """Teach a network, and keep the means and variances of a thousand drawings it learned from,
-    so that where it puts a drawing later does not depend on the others."""
-    net = start(jax.random.key(seed))
+def teach(lesson, rows):
+    """Teach a network, and keep the means and variances of a thousand drawings like those it
+    learned from, so that where it puts a drawing later does not depend on the others."""
+    net = start(jax.random.key(0))
     still = jax.tree.map(jnp.zeros_like, net)
     state = (net, still, still)
-    draw = np.random.default_rng(seed)
+    draw = np.random.default_rng(0)
     each = lesson.shown + lesson.asked
+
+    def some(kinds, each):
+        """So many characters, each turned some way, and so many drawings of each."""
+        which = draw.choice(4 * len(rows), kinds, replace=False)
+        people = draw.random((kinds, 20)).argsort(axis=1)[:, :each]
+        return turned(characters[rows[which // 4][:, None], people], which % 4)
+
     for t in range(1, lesson.steps + 1):
-        games = []
-        for _ in range(lesson.games):
-            which = draw.choice(4 * len(rows), lesson.kinds, replace=False)
-            people = draw.random((lesson.kinds, 20)).argsort(axis=1)[:, :each]
-            games.append(turned(characters[rows[which // 4][:, None], people], which % 4))
-        state = one_step(state, float(t), np.array(games), lesson)
-    some = characters[rows[:250], :4].reshape(-1, 28, 28)
-    return state[0], places(state[0], some)[1]
+        games = np.array([some(lesson.kinds, each) for _ in range(lesson.games)])
+        state = one_step(state, float(t), games, lesson)
+    return state[0], places(state[0], some(250, 4).reshape(-1, 28, 28))[1]
 ```
 
 ## Ten networks
@@ -322,24 +324,25 @@ print(f"{len(taught)} networks in all")
 
 ```python
 # @name A thousand tests for each
+# @timeout 3600
 ASKED = 15
 
 
 def points_of(name, rows):
     """Where a network puts every drawing of these characters, turned each of four ways."""
     net, known = taught[name]
-    put = jax.jit(lambda x: places(net, x, known)[0])
+    place = jax.jit(lambda x: places(net, x, known)[0])
     ways = []
     for quarter in range(4):
         some = np.rot90(characters[rows], quarter, axes=(-2, -1)).reshape(-1, 28, 28)
-        ways.append(np.concatenate([put(some[n : n + 1000]) for n in range(0, len(some), 1000)]))
+        ways.append(np.concatenate([place(some[n : n + 1000]) for n in range(0, len(some), 1000)]))
     return np.concatenate(ways).reshape(4 * len(rows), 20, -1)
 
 
-def test(name, rows, kinds, shown, games=1000):
+def test(name, kinds, shown, games=1000):
     """The share of drawings named right in each of a thousand games. All networks that are tested
     on the same characters get the same games."""
-    points, lesson = points_of(name, rows), LESSONS[name][0]
+    points, lesson = put[name], LESSONS[name][0]
     name_them = jax.jit(lambda a, b: scores_for(a, b, lesson).argmax(axis=1))
     draw = np.random.default_rng([kinds, shown])
     right = np.empty(games)
@@ -355,14 +358,11 @@ def test(name, rows, kinds, shown, games=1000):
 
 GAMES = ((5, 1), (5, 5), (20, 1), (20, 5))
 STRANGE = ("no strange alphabet", "other characters of theirs too")
-jobs = [
-    (name, strange_test if name in STRANGE else kept_back, kinds, shown)
-    for name in LESSONS
-    for kinds, shown in GAMES
-]
+put = {n: points_of(n, strange_test if n in STRANGE else kept_back) for n in LESSONS}
+jobs = [(name, kinds, shown) for name in LESSONS for kinds, shown in GAMES]
 with ThreadPoolExecutor(4) as pool:
     results = list(pool.map(lambda job: test(*job), jobs))
-games = {(name, kinds, shown): r for (name, _, kinds, shown), r in zip(jobs, results, strict=True)}
+games = dict(zip(jobs, results, strict=True))
 table = pd.DataFrame(
     [
         {"network": name}
@@ -380,16 +380,16 @@ table.round(2)
 
 | network | 5 kinds, 1 shown | 5 kinds, 5 shown | 20 kinds, 1 shown | 20 kinds, 5 shown |
 | --- | --- | --- | --- | --- |
-| prototypes, 1 shown | 98.27 | 99.62 | 94.79 | 98.67 |
-| prototypes, 5 shown | 97.76 | 99.57 | 93.32 | 98.58 |
-| matching, 1 shown | 85.36 | 90.12 | 67.63 | 74.25 |
-| matching, 5 shown | 83.94 | 88.46 | 65.17 | 71.31 |
-| prototypes, taught with 5 kinds | 96.74 | 99.21 | 90.13 | 97.36 |
-| prototypes by cosine, 5 shown | 85.06 | 91.57 | 66.82 | 77.8 |
-| matching, cosine times 10, 1 shown | 96.23 | 99.06 | 89.3 | 97 |
-| matching, cosine times 10, 5 shown | 96.03 | 99.21 | 88.79 | 97.44 |
-| no strange alphabet | 96.9 | 98.94 | 92.43 | 96.99 |
-| other characters of theirs too | 98.1 | 99.6 | 94.42 | 98.44 |
+| prototypes, 1 shown | 98.27 | 99.62 | 94.78 | 98.66 |
+| prototypes, 5 shown | 97.77 | 99.58 | 93.35 | 98.57 |
+| matching, 1 shown | 85.56 | 90.25 | 67.89 | 74.44 |
+| matching, 5 shown | 84.37 | 88.65 | 65.72 | 71.73 |
+| prototypes, taught with 5 kinds | 96.72 | 99.2 | 90.12 | 97.36 |
+| prototypes by cosine, 5 shown | 85.26 | 91.58 | 67.3 | 78.32 |
+| matching, cosine times 10, 1 shown | 96.27 | 99.06 | 89.33 | 96.97 |
+| matching, cosine times 10, 5 shown | 96.04 | 99.23 | 88.8 | 97.42 |
+| no strange alphabet | 96.94 | 98.94 | 92.5 | 97.03 |
+| other characters of theirs too | 98.13 | 99.61 | 94.46 | 98.45 |
 
 ## Twenty characters, one drawing each
 
@@ -445,7 +445,7 @@ def word(marks):
 
 def ahead(better, worse, kinds, shown):
     """How much more one network names right than another in the same games, and the standard
-    error of that."""
+    error of that. It tells how much the games vary, not how much another start would."""
     gap = games[better, kinds, shown] - games[worse, kinds, shown]
     return gap.mean(), gap.std(ddof=1) / len(gap) ** 0.5
 
@@ -470,7 +470,9 @@ over_matching = [
     ahead(f"prototypes, {shown} shown", f"matching, {shown} shown", kinds, shown)
     for kinds, shown in GAMES
 ]
-more_kinds = ahead("prototypes, 1 shown", "prototypes, taught with 5 kinds", 20, 1)
+more_kinds = [
+    ahead("prototypes, 1 shown", "prototypes, taught with 5 kinds", kinds, 1) for kinds in (5, 20)
+]
 same_shown = [
     ahead(f"prototypes, {own} shown", f"prototypes, {other} shown", 20, own)
     for own, other in ((1, 5), (5, 1))
@@ -478,9 +480,10 @@ same_shown = [
 claims = pd.DataFrame(
     [
         (
-            "It names new characters from one or five examples as well as the best before it: "
-            "98.8 and 99.7% among five, 96.0 and 98.9% among twenty",
-            ", ".join(f"{right:.1f}" for right in ours.values()) + "%",
+            "It names new characters from one or five examples: 98.8 and 99.7% right among five, "
+            "96.0 and 98.9% among twenty",
+            ", ".join(f"{right:.1f}" for right in ours.values())
+            + "%; to hold, each has to be at most half a point lower",
             word(ours[game] >= PAPER[game] - 0.5 for game in GAMES),
         ),
         (
@@ -490,9 +493,9 @@ claims = pd.DataFrame(
         ),
         (
             "It helps to teach with more kinds at a time than in the test",
-            "60 in place of 5, as many drawings seen, among twenty from one: "
-            + points([more_kinds]),
-            word([clearly(more_kinds)]),
+            "60 in place of 5, as many drawings seen, from one among five and among twenty: "
+            + points(more_kinds),
+            word(clearly(gap) for gap in more_kinds),
         ),
         (
             "It is best to teach with as many examples of each as in the test",
@@ -509,10 +512,10 @@ claims
 
 | the paper says | here | verdict |
 | --- | --- | --- |
-| It names new characters from one or five examples as well as the best before it: 98.8 and 99.7% among five, 96.0 and 98.9% among twenty | 98.3, 99.6, 94.8, 98.6% | in part |
-| It beats matching networks | points ahead in the same four: +12.91 (standard error 0.32), +11.11 (standard error 0.27), +27.16 (standard error 0.20), +27.27 (standard error 0.18) | holds |
-| It helps to teach with more kinds at a time than in the test | 60 in place of 5, as many drawings seen, among twenty from one: +4.66 (standard error 0.09) | holds |
-| It is best to teach with as many examples of each as in the test | over the other way, among twenty, from one and from five: +1.47 (standard error 0.06), -0.09 (standard error 0.02) | in part |
+| It names new characters from one or five examples: 98.8 and 99.7% right among five, 96.0 and 98.9% among twenty | 98.3, 99.6, 94.8, 98.6%; to hold, each has to be at most half a point lower | in part |
+| It beats matching networks | points ahead in the same four: +12.71 (standard error 0.31), +10.93 (standard error 0.27), +26.89 (standard error 0.20), +26.85 (standard error 0.18) | holds |
+| It helps to teach with more kinds at a time than in the test | 60 in place of 5, as many drawings seen, from one among five and among twenty: +1.55 (standard error 0.10), +4.67 (standard error 0.09) | holds |
+| It is best to teach with as many examples of each as in the test | over the other way, among twenty, from one and from five: +1.43 (standard error 0.06), -0.08 (standard error 0.02) | in part |
 
 ## Did the paper hold up?
 
@@ -526,6 +529,9 @@ not quite like the paper:
   characters to learn from showed that these two were to blame. No mark was changed.
 - **Each layer is leveled with the same numbers in every test**, those of a thousand drawings it
   learned from. A network then cannot peek at the other drawings of a test.
+
+- **Each way is taught once.** The standard errors tell how much the games vary, not how much
+  another start would, so a lead of a point or less may be chance.
 
 A cell that says *not tested* is one where there was nothing simple to add.
 
@@ -559,8 +565,8 @@ MAIN = [
             "new alphabets, not only new characters: "
             f"{percent('no strange alphabet', 20, 1):.1f}% among twenty from one, and "
             f"{percent('other characters of theirs too', 20, 1):.1f}% for a network that saw other "
-            "characters of them",
-            word([strangers[0] <= 2]),
+            f"characters of them, apart {points([strangers])}; to hold, surely no more than 2",
+            word([strangers[0] + 2 * strangers[1] <= 2]),
         ),
     ),
     (
@@ -601,11 +607,11 @@ main_claims
 
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
-| It names new characters from one or five examples as well as the best before it: 98.8 and 99.7% among five, 96.0 and 98.9% among twenty | abstract; section 3.1; table 1 | 98.3, 99.6, 94.8, 98.6% | in part | new alphabets, not only new characters: 92.4% among twenty from one, and 94.4% for a network that saw other characters of them | holds |
-| It beats matching networks | section 3.1; table 1 | points ahead in the same four: +12.91 (standard error 0.32), +11.11 (standard error 0.27), +27.16 (standard error 0.20), +27.27 (standard error 0.18) | holds | with the cosine times 10, ahead among twenty from one and from five: +5.49 (standard error 0.09), +1.14 (standard error 0.03) | holds |
-| It helps to teach with more kinds at a time than in the test | sections 2.6 and 3.1 | 60 in place of 5, as many drawings seen, among twenty from one: +4.66 (standard error 0.09) | holds |  | not tested |
-| It is best to teach with as many examples of each as in the test | sections 2.6 and 3.1 | over the other way, among twenty, from one and from five: +1.47 (standard error 0.06), -0.09 (standard error 0.02) | in part |  | not tested |
-| Euclidean distance is much better than cosine | sections 2.6 and 3.2; figure 2 |  | not tested | on characters, not photos, ahead among twenty from one and from five: +27.16 (standard error 0.20), +20.78 (standard error 0.15) | holds |
+| It names new characters from one or five examples: 98.8 and 99.7% right among five, 96.0 and 98.9% among twenty | abstract; section 3.1; table 1 | 98.3, 99.6, 94.8, 98.6%; to hold, each has to be at most half a point lower | in part | new alphabets, not only new characters: 92.5% among twenty from one, and 94.5% for a network that saw other characters of them, apart +1.96 (standard error 0.07); to hold, surely no more than 2 | does not hold |
+| It beats matching networks | section 3.1; table 1 | points ahead in the same four: +12.71 (standard error 0.31), +10.93 (standard error 0.27), +26.89 (standard error 0.20), +26.85 (standard error 0.18) | holds | with the cosine times 10, ahead among twenty from one and from five: +5.45 (standard error 0.09), +1.15 (standard error 0.03) | holds |
+| It helps to teach with more kinds at a time than in the test | sections 2.6 and 3.1 | 60 in place of 5, as many drawings seen, from one among five and among twenty: +1.55 (standard error 0.10), +4.67 (standard error 0.09) | holds |  | not tested |
+| It is best to teach with as many examples of each as in the test | sections 2.6 and 3.1 | over the other way, among twenty, from one and from five: +1.43 (standard error 0.06), -0.08 (standard error 0.02) | in part |  | not tested |
+| Euclidean distance is much better than cosine | sections 2.6 and 3.2; figure 2 |  | not tested | on characters, not photos, ahead among twenty from one and from five: +26.89 (standard error 0.20), +20.25 (standard error 0.15) | holds |
 | It does best on small photos of 100 things | section 3.2; table 2 |  | not tested |  | not tested |
 | With descriptions in place of examples it names birds it never saw | abstract; section 3.3; table 3 |  | not tested |  | not tested |
 
