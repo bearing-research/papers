@@ -1,0 +1,9 @@
+title = "Neural Ordinary Differential Equations"
+authors = ["Ricky T. Q. Chen", "Yulia Rubanova", "Jesse Bettencourt", "David Duvenaud"]
+venue = "NeurIPS"
+year = 2018
+link = "https://arxiv.org/abs/1806.07366"
+topics = ["Neural networks", "Generative models"]
+finding = "Learning through its solver takes the same memory however many steps that takes. With a quarter of the weights it reads digits a little worse than a residual network, 1.20% wrong against 0.92%. One block used six times in place of the solver does as well as it."
+download = "12 MB"
+time = "about two and a half hours"
