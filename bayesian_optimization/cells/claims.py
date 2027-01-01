@@ -30,6 +30,15 @@ tree_end = digit_bests["tree-Parzen"].mean(axis=0)[-1]
 digit_tries = {n: first_below(digit_bests, n, tree_end) for n in WAYS}
 clock_lead = by_then["GP, averaged"][1].mean(axis=0) - by_then["GP, per second"][1].mean(axis=0)
 single_end = digit_bests["GP, averaged"].mean(axis=0)[TRIES // 2 - 1]
+motif_bests = {
+    name: np.array([best[:100] for best, _ in found]) for name, found in grid_runs["motifs"].items()
+}
+motif_lead = lead(motif_bests, "GP, averaged", "GP, squared exponential")
+topic_runs = grid_runs["topics"]
+topic_best = paper_grids["topics"]["result"].min()
+there_by_50 = np.mean([best[49] <= topic_best for best, _ in topic_runs["GP, averaged"]])
+topic_end = np.mean([best[49] for best, _ in topic_runs["GP, averaged"]])
+topic_chance = np.mean([best[99] for best, _ in topic_runs["by chance"]])
 rounds = [rounds_to("GP, averaged", single_end), rounds_to("GP, three at once", single_end, 3)]
 minutes = [minutes_to("GP, averaged", single_end), minutes_to("GP, three at once", single_end, 3)]
 claims = pd.DataFrame(
@@ -66,6 +75,18 @@ claims = pd.DataFrame(
             f"three at once are as good after {rounds[1]} rounds as one at a time after "
             f"{rounds[0]}, and after {minutes[1]:.1f} minutes as the other after {minutes[0]:.1f}",
             word([rounds[1] <= rounds[0] / 2, minutes[1] <= minutes[0] / 2]),
+        ),
+        (
+            "A Matern 5/2 kernel beats the usual squared exponential",
+            f"motifs: the best so far is lower by {100 * motif_lead[0]:.3f} points (standard error "
+            f"{100 * motif_lead[1]:.3f})",
+            word([motif_lead[0] > 2 * motif_lead[1]]),
+        ),
+        (
+            "On a model of Wikipedia's topics it beats a grid with far fewer tries",
+            f"it finds the best of 288 settings within 50 tries in {there_by_50:.0%} of the "
+            f"searches, and is at {topic_end:.1f} then; by chance it is {topic_chance:.1f} after 100",
+            word([there_by_50 >= 0.5, topic_end < topic_chance]),
         ),
     ],
     columns=["the paper says", "here", "verdict"],

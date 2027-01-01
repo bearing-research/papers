@@ -12,4 +12,6 @@
 - **Cite the paper** for the idea: Snoek, Larochelle and Adams, *Practical Bayesian Optimization of
   Machine Learning Algorithms*, NeurIPS 2012. Cite this notebook for the check.
 
-*Data: [MNIST](https://ossci-datasets.s3.amazonaws.com/mnist/) of LeCun, Cortes and Burges.*
+*Data: [MNIST](https://ossci-datasets.s3.amazonaws.com/mnist/) of LeCun, Cortes and Burges. The
+results for topics and motifs are from the paper's authors, by way of
+[HPOlib](https://github.com/automl/HPOlib).*

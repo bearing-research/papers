@@ -8,20 +8,24 @@ Bayesian Optimization of Machine Learning Algorithms* let a small statistical mo
 try, and made that work with little care from its user. Much of today's tuning of settings comes
 from it.
 
-This notebook writes the method in NumPy and SciPy, and repeats its first two tests: a hilly
-function, and the four settings of a model that reads digits. Its rivals are another clever method,
+This notebook writes the method in NumPy and SciPy, and repeats four of its five tests: a hilly
+function, the four settings of a model that reads digits, and two slow models whose results the
+authors shared. Its rivals are another clever method,
 and tries picked by chance.
 
 **What came out**
 
 - **The method works.** On the hilly function it is near the lowest point after 17 tries. The
   tree-Parzen method does not get there in 50, and by chance it takes about 100.
+- **On the paper's own table for a model of topics** half of the searches find the best of 288
+  settings within 16 tries. By chance that takes 144.
 - **On the digits' settings everyone does well.** It is as good after 32 tries as the tree-Parzen
   method after 60, and a little better than twice as many tries by chance. The gaps are small.
 - **Minding the clock pays.** Counting how long each try takes finds good settings in under half
-  the time. Trying three at once is about twice as fast.
+  the time. Trying three at once is a little less than twice as fast.
 - **Averaging over the belief's settings gains nothing certain here**, and neither does the paper's
-  choice of kernel. One best guess and the usual kernel do about as well.
+  choice of kernel, even on the problem where the paper found it clearly ahead. One best guess and
+  the usual kernel do about as well.
 
 That tries by chance are hard to beat was shown by
 [Bergstra and Bengio (JMLR 2012)](https://jmlr.org/papers/v13/bergstra12a.html) in the same year.
@@ -313,7 +317,6 @@ def search(way, play, tries, seed, sides, places=None):
     and gives its result and the seconds it took. With `places`, only those may be tried. Gives
     all results and seconds in the order of the tries."""
     draw = np.random.default_rng(seed)
-    first = draw.random((20 if way.other == "tree" else 2, sides))
     x, y, seconds = np.empty((0, sides)), np.empty(0), np.empty(0)
     settings = first_settings(sides)
 
@@ -326,17 +329,24 @@ def search(way, play, tries, seed, sides, places=None):
             away[(places == old).all(axis=1)] = np.inf
         return places[away.argmin()]
 
+    def by_chance():
+        """Anywhere, or with `places` any that was not tried, each as likely as the others."""
+        if places is None:
+            return draw.random(sides)
+        tried = (places[:, None] == x[None]).all(axis=2).any(axis=1)
+        return draw.choice(places[~tried])
+
     def add(batch):
         nonlocal x, y, seconds
         for one in batch:
             result, took = play(one)
             x, y, seconds = np.vstack([x, one]), np.append(y, result), np.append(seconds, took)
 
-    for one in first[:tries]:
-        add([snap(one)])
+    for _ in range(min(20 if way.other == "tree" else 2, tries)):
+        add([by_chance()])
     while len(y) < tries:
         if way.other == "by chance":
-            add([snap(draw.random(sides))])
+            add([by_chance()])
             continue
         if way.other == "tree":
             add([snap(tree_try(x, y, draw))])
@@ -562,13 +572,13 @@ pd.DataFrame(
 
 | way | after 5 tries | after 10 tries | after 20 tries | after 30 tries | after 60 tries |
 | --- | --- | --- | --- | --- | --- |
-| GP, averaged | 10.07 | 8.74 | 8.29 | 8.26 | 8.22 |
-| GP, per second | 10.14 | 8.93 | 8.32 | 8.25 | 8.22 |
-| by chance | 9.78 | 8.81 | 8.48 | 8.41 | 8.29 |
-| GP, best guess | 9.71 | 8.66 | 8.28 | 8.24 | 8.22 |
-| tree-Parzen | 9.78 | 8.81 | 8.48 | 8.29 | 8.25 |
-| GP, squared exponential | 9.73 | 8.52 | 8.26 | 8.24 | 8.22 |
-| GP, three at once | 10.03 | 8.65 | 8.27 | 8.24 | 8.22 |
+| GP, averaged | 9.81 | 8.62 | 8.32 | 8.25 | 8.22 |
+| GP, per second | 10.54 | 9.08 | 8.32 | 8.24 | 8.21 |
+| by chance | 9.67 | 8.64 | 8.45 | 8.36 | 8.3 |
+| GP, best guess | 9.92 | 8.67 | 8.3 | 8.24 | 8.21 |
+| tree-Parzen | 9.67 | 8.64 | 8.45 | 8.29 | 8.25 |
+| GP, squared exponential | 10.06 | 8.6 | 8.26 | 8.23 | 8.22 |
+| GP, three at once | 9.67 | 8.61 | 8.27 | 8.25 | 8.22 |
 
 ## By the clock, and by the round
 
@@ -630,9 +640,136 @@ pd.DataFrame(
 
 | way | after a quarter of 6 minutes | after half of 6 minutes | after all of 6 minutes |
 | --- | --- | --- | --- |
-| GP, averaged | 8.36 | 8.24 | 8.22 |
-| GP, per second | 8.22 | 8.21 | 8.21 |
-| by chance | 8.44 | 8.33 | 8.26 |
+| GP, averaged | 8.47 | 8.25 | 8.22 |
+| GP, per second | 8.23 | 8.21 | 8.21 |
+| by chance | 8.4 | 8.33 | 8.26 |
+
+## Two tables from the paper itself
+
+The paper worked out every setting of two slow models too, and its author gave the results to
+others. One finds **topics in Wikipedia**: 288 settings, each of two to ten hours. The other looks
+for **motifs in DNA**, short pieces that mark a place where a protein binds: 1,400 settings, each up
+to 35 minutes. So both tests can be repeated with no learning at all.
+
+## The paper's own tables of results
+
+<sub>**kind** python</sub>
+
+```python
+# @name The paper's own tables of results
+# @fetch topics_source https://raw.githubusercontent.com/automl/HPOlib/934a377b1c446cf8609c3c4d12a8e9b8f204f0f4/HPOlib/benchmarks/lda_on_grid.py
+# @fetch motifs_source https://raw.githubusercontent.com/automl/HPOlib/934a377b1c446cf8609c3c4d12a8e9b8f204f0f4/HPOlib/benchmarks/svm_on_grid.py
+import re
+
+
+def read_numbers(path):
+    """The rows of five numbers in this file: three settings, the result and the seconds. Each
+    setting becomes its place among the values it can take, from 0 to 1."""
+    rows = re.findall(r"\[([-\d., e]+)\]", path.read_text())
+    rows = [row for row in (tuple(map(float, r.split(","))) for r in rows) if len(row) == 5]
+    table = pd.DataFrame(rows, columns=["a", "b", "c", "result", "seconds"])
+    table = table.drop_duplicates(["a", "b", "c"], keep="last")
+    for one in "abc":
+        table[one] = (table[one].rank(method="dense") - 1) / (table[one].nunique() - 1)
+    return table.reset_index(drop=True)
+
+
+paper_grids = {"topics": read_numbers(topics_source), "motifs": read_numbers(motifs_source)}
+pd.DataFrame(
+    [
+        {
+            "problem": name,
+            "settings": len(table),
+            "lowest result": table["result"].min(),
+            "middle result": table["result"].median(),
+            "days for all": table["seconds"].sum() / 86400,
+        }
+        for name, table in paper_grids.items()
+    ]
+).round(4)
+```
+
+**Output**
+
+| problem | settings | lowest result | middle result | days for all |
+| --- | --- | --- | --- | --- |
+| topics | 288 | 1266 | 1533 | 68.17 |
+| motifs | 1400 | 0.2411 | 0.281 | 7.364 |
+
+## The same searches in the paper's tables
+
+<sub>**kind** python</sub>
+
+```python
+# @name The same searches in the paper's tables
+# @timeout 7200
+GRID_TRIES = {"topics": 50, "motifs": 100}
+# As in the paper, but for its parallel searches.
+GRID_WAYS = {
+    "topics": {
+        "GP, averaged": WAYS["GP, averaged"],
+        "GP, best guess": WAYS["GP, best guess"],
+        "GP, per second": Way(per_second=True),
+    },
+    "motifs": {
+        "GP, averaged": WAYS["GP, averaged"],
+        "GP, squared exponential": Way(kernel="squared exponential"),
+        "GP, per second": Way(per_second=True),
+    },
+}
+
+
+def look_in(table):
+    """A try is a row of this table."""
+    known = {tuple(row[:3]): tuple(row[3:]) for row in table.to_numpy()}
+    return lambda one: known[tuple(one)]
+
+
+def after_days(found, days):
+    """The average best result once this much time was spent."""
+    at = [max(1, np.searchsorted(spent, days * 86400, side="right")) for _, spent in found]
+    return np.mean([best[n - 1] for n, (best, _) in zip(at, found, strict=True)])
+
+
+grid_runs = {}
+for problem, table in paper_grids.items():
+    spots, tries = table[["a", "b", "c"]].to_numpy(), GRID_TRIES[problem]
+    grid_runs[problem] = many(GRID_WAYS[problem], 100, look_in(table), tries, 3, spots)
+    chance = {"by chance": WAYS["by chance"]}
+    grid_runs[problem] |= many(chance, 100, look_in(table), 2 * tries, 3, spots)
+# A quarter of the time that the paper's way takes for all its tries.
+quarter = {
+    problem: np.mean([spent[-1] for _, spent in runs["GP, averaged"]]) / 4 / 86400
+    for problem, runs in grid_runs.items()
+}
+pd.DataFrame(
+    [
+        {"problem": problem, "way": name}
+        | {f"after {n} tries": np.mean([best[n - 1] for best, _ in found]) for n in (10, 20, 50)}
+        | {
+            "found the best by 50": np.mean([best[49] <= low for best, _ in found]),
+            "days": quarter[problem],
+            "after these days": after_days(found, quarter[problem]),
+        }
+        for problem, runs in grid_runs.items()
+        for low in [paper_grids[problem]["result"].min()]
+        for name, found in runs.items()
+    ]
+).round(4)
+```
+
+**Output**
+
+| problem | way | after 10 tries | after 20 tries | after 50 tries | found the best by 50 | days | after these days |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| topics | GP, averaged | 1282 | 1267 | 1266 | 1 | 2.685 | 1284 |
+| topics | GP, best guess | 1284 | 1268 | 1266 | 1 | 2.685 | 1286 |
+| topics | GP, per second | 1286 | 1268 | 1266 | 1 | 2.685 | 1280 |
+| topics | by chance | 1290 | 1277 | 1271 | 0.15 | 2.685 | 1288 |
+| motifs | GP, averaged | 0.254 | 0.2467 | 0.2417 | 0.38 | 0.183 | 0.2445 |
+| motifs | GP, squared exponential | 0.2526 | 0.2458 | 0.2415 | 0.36 | 0.183 | 0.2442 |
+| motifs | GP, per second | 0.2573 | 0.2526 | 0.2428 | 0.2 | 0.183 | 0.2425 |
+| motifs | by chance | 0.2539 | 0.2489 | 0.2443 | 0.04 | 0.183 | 0.2457 |
 
 ## The paper's figure 3, again
 
@@ -668,6 +805,35 @@ draw_searches()
 ```
 
 ![cell output](results/1.png)
+
+## The paper's figures 4 and 5, again
+
+<sub>**kind** python</sub>
+
+```python
+# @name The paper's figures 4 and 5, again
+def draw_tables():
+    plt.style.use("strata")
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), layout="constrained")
+    colors = COLORS | {"GP, squared exponential": "C5", "GP, per second": "C4"}
+    for ax, (problem, runs) in zip(axes, grid_runs.items(), strict=True):
+        tries = GRID_TRIES[problem]
+        for name, found in runs.items():
+            middle = np.mean([best[:tries] for best, _ in found], axis=0)
+            ax.plot(np.arange(1, tries + 1), middle, color=colors[name], label=name)
+        low = paper_grids[problem]["result"].min()
+        ax.axhline(low, color="gray", lw=1, ls=":", label="the best of the table")
+        ax.set(title=problem.capitalize(), xlabel="tries", ylabel="lowest result so far")
+        ax.legend()
+    axes[0].set_ylim(1260, 1350)
+    axes[1].set_ylim(0.24, 0.28)
+    return fig
+
+
+draw_tables()
+```
+
+![cell output](results/2.png)
 
 ## Next to the paper
 
@@ -708,6 +874,15 @@ tree_end = digit_bests["tree-Parzen"].mean(axis=0)[-1]
 digit_tries = {n: first_below(digit_bests, n, tree_end) for n in WAYS}
 clock_lead = by_then["GP, averaged"][1].mean(axis=0) - by_then["GP, per second"][1].mean(axis=0)
 single_end = digit_bests["GP, averaged"].mean(axis=0)[TRIES // 2 - 1]
+motif_bests = {
+    name: np.array([best[:100] for best, _ in found]) for name, found in grid_runs["motifs"].items()
+}
+motif_lead = lead(motif_bests, "GP, averaged", "GP, squared exponential")
+topic_runs = grid_runs["topics"]
+topic_best = paper_grids["topics"]["result"].min()
+there_by_50 = np.mean([best[49] <= topic_best for best, _ in topic_runs["GP, averaged"]])
+topic_end = np.mean([best[49] for best, _ in topic_runs["GP, averaged"]])
+topic_chance = np.mean([best[99] for best, _ in topic_runs["by chance"]])
 rounds = [rounds_to("GP, averaged", single_end), rounds_to("GP, three at once", single_end, 3)]
 minutes = [minutes_to("GP, averaged", single_end), minutes_to("GP, three at once", single_end, 3)]
 claims = pd.DataFrame(
@@ -745,6 +920,18 @@ claims = pd.DataFrame(
             f"{rounds[0]}, and after {minutes[1]:.1f} minutes as the other after {minutes[0]:.1f}",
             word([rounds[1] <= rounds[0] / 2, minutes[1] <= minutes[0] / 2]),
         ),
+        (
+            "A Matern 5/2 kernel beats the usual squared exponential",
+            f"motifs: the best so far is lower by {100 * motif_lead[0]:.3f} points (standard error "
+            f"{100 * motif_lead[1]:.3f})",
+            word([motif_lead[0] > 2 * motif_lead[1]]),
+        ),
+        (
+            "On a model of Wikipedia's topics it beats a grid with far fewer tries",
+            f"it finds the best of 288 settings within 50 tries in {there_by_50:.0%} of the "
+            f"searches, and is at {topic_end:.1f} then; by chance it is {topic_chance:.1f} after 100",
+            word([there_by_50 >= 0.5, topic_end < topic_chance]),
+        ),
     ],
     columns=["the paper says", "here", "verdict"],
 )
@@ -755,11 +942,13 @@ claims
 
 | the paper says | here | verdict |
 | --- | --- | --- |
-| Averaging over the belief's own settings beats one best guess of them | the best so far is lower by 0.60 (standard error 0.45) on Branin-Hoo and by -0.03 points (0.07) on digits | does not hold |
+| Averaging over the belief's own settings beats one best guess of them | the best so far is lower by 0.60 (standard error 0.45) on Branin-Hoo and by 0.01 points (0.09) on digits | does not hold |
 | It finds the lowest point of Branin-Hoo in less than half the tries of the tree-Parzen method | within 0.5 of it after 17 tries, against more than it had | holds |
 | And so for the settings of a model that reads digits | as low as the other after 60 tries (8.25% wrong) after 32 | does not hold |
-| Counting the seconds a try takes finds good settings sooner | error lower by 0.14 and 0.03 points after a quarter and half of 6 minutes | holds |
-| Several tries at once save time and lose little | three at once are as good after 9 rounds as one at a time after 29, and after 1.2 minutes as the other after 2.4 | in part |
+| Counting the seconds a try takes finds good settings sooner | error lower by 0.24 and 0.03 points after a quarter and half of 6 minutes | holds |
+| Several tries at once save time and lose little | three at once are as good after 12 rounds as one at a time after 30, and after 1.6 minutes as the other after 2.9 | in part |
+| A Matern 5/2 kernel beats the usual squared exponential | motifs: the best so far is lower by -0.019 points (standard error 0.043) | does not hold |
+| On a model of Wikipedia's topics it beats a grid with far fewer tries | it finds the best of 288 settings within 50 tries in 100% of the searches, and is at 1266.2 then; by chance it is 1268.2 after 100 | holds |
 
 ## Did the paper hold up?
 
@@ -775,8 +964,13 @@ not quite like the paper:
 - **The tree-Parzen method is written out here**, after its paper and the settings of its usual
   library, and begins with 20 tries by chance as that does.
 - **Two rivals were made stronger after the first run.** The one best guess was not always the best
-  fit, and the tree-Parzen method threw away tries that fell off the edge. Both are mended. The
-  results are those of the second run.
+  fit, and the tree-Parzen method threw away tries that fell off the edge. Both are mended. A
+  third run mended picks by chance in a grid, which had favoured its middle, and added the paper's
+  own two tables. The results are those of the third run.
+- **The paper's tables hold each setting's place, not its size.** A search sees the first, second
+  and third value of a setting as equally far apart.
+- **The two tables came later.** Their claims and marks were listed with the others, but sharpened
+  after the first results on the other tests, before any search of the tables.
 - **More starts than planned.** Each way first searched the digits' settings 20 times. That left so
   much to chance that it was raised to 60, and no mark was changed.
 
@@ -821,24 +1015,18 @@ MAIN = [
     ),
     (3, "abstract; sections 3.2, 4.2 and 4.3", NOTHING),
     (4, "abstract; section 3.3; figures 4 and 5", NOTHING),
-]
-OTHERS = [
     (
-        "A Matern 5/2 kernel beats the usual squared exponential",
+        5,
         "sections 3.1 and 4.3; figure 5c",
-        NOTHING,
         (
             f"digits: the best error so far is lower by {100 * kernel_lead[0]:.2f} points (standard "
             f"error {100 * kernel_lead[1]:.2f})",
             word([kernel_lead[0] > 2 * kernel_lead[1]]),
         ),
     ),
-    (
-        "On a model of Wikipedia's topics it beats a grid with far fewer tries",
-        "section 4.2; figure 4",
-        NOTHING,
-        NOTHING,
-    ),
+    (6, "section 4.2; figure 4", NOTHING),
+]
+OTHERS = [
     (
         "On a network for small photos it beats an expert by 3 points",
         "abstract; section 4.4; figure 6",
@@ -861,13 +1049,13 @@ main_claims
 
 | main claim | where | on its own setup | there | beyond it | beyond |
 | --- | --- | --- | --- | --- | --- |
-| Averaging over the belief's own settings beats one best guess of them | abstract; sections 3.2 and 4.1; figure 3 | the best so far is lower by 0.60 (standard error 0.45) on Branin-Hoo and by -0.03 points (0.07) on digits | does not hold |  | not tested |
+| Averaging over the belief's own settings beats one best guess of them | abstract; sections 3.2 and 4.1; figure 3 | the best so far is lower by 0.60 (standard error 0.45) on Branin-Hoo and by 0.01 points (0.09) on digits | does not hold |  | not tested |
 | It finds the lowest point of Branin-Hoo in less than half the tries of the tree-Parzen method | section 4.1; figure 3a | within 0.5 of it after 17 tries, against more than it had | holds | against twice as many tries by chance: 0.40 against 0.89 | holds |
 | And so for the settings of a model that reads digits | section 4.1; figure 3b | as low as the other after 60 tries (8.25% wrong) after 32 | does not hold | against twice as many tries by chance: 8.22 against 8.26% wrong | holds |
-| Counting the seconds a try takes finds good settings sooner | abstract; sections 3.2, 4.2 and 4.3 | error lower by 0.14 and 0.03 points after a quarter and half of 6 minutes | holds |  | not tested |
-| Several tries at once save time and lose little | abstract; section 3.3; figures 4 and 5 | three at once are as good after 9 rounds as one at a time after 29, and after 1.2 minutes as the other after 2.4 | in part |  | not tested |
-| A Matern 5/2 kernel beats the usual squared exponential | sections 3.1 and 4.3; figure 5c |  | not tested | digits: the best error so far is lower by -0.06 points (standard error 0.07) | does not hold |
-| On a model of Wikipedia's topics it beats a grid with far fewer tries | section 4.2; figure 4 |  | not tested |  | not tested |
+| Counting the seconds a try takes finds good settings sooner | abstract; sections 3.2, 4.2 and 4.3 | error lower by 0.24 and 0.03 points after a quarter and half of 6 minutes | holds |  | not tested |
+| Several tries at once save time and lose little | abstract; section 3.3; figures 4 and 5 | three at once are as good after 12 rounds as one at a time after 30, and after 1.6 minutes as the other after 2.9 | in part |  | not tested |
+| A Matern 5/2 kernel beats the usual squared exponential | sections 3.1 and 4.3; figure 5c | motifs: the best so far is lower by -0.019 points (standard error 0.043) | does not hold | digits: the best error so far is lower by -0.01 points (standard error 0.09) | does not hold |
+| On a model of Wikipedia's topics it beats a grid with far fewer tries | section 4.2; figure 4 | it finds the best of 288 settings within 50 tries in 100% of the searches, and is at 1266.2 then; by chance it is 1268.2 after 100 | holds |  | not tested |
 | On a network for small photos it beats an expert by 3 points | abstract; section 4.4; figure 6 |  | not tested |  | not tested |
 
 ## Use it
@@ -884,4 +1072,6 @@ main_claims
 - **Cite the paper** for the idea: Snoek, Larochelle and Adams, *Practical Bayesian Optimization of
   Machine Learning Algorithms*, NeurIPS 2012. Cite this notebook for the check.
 
-*Data: [MNIST](https://ossci-datasets.s3.amazonaws.com/mnist/) of LeCun, Cortes and Burges.*
+*Data: [MNIST](https://ossci-datasets.s3.amazonaws.com/mnist/) of LeCun, Cortes and Burges. The
+results for topics and motifs are from the paper's authors, by way of
+[HPOlib](https://github.com/automl/HPOlib).*
