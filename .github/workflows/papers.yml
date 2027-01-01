@@ -59,7 +59,8 @@ jobs:
     if: needs.choose.outputs.papers != '[]'
     name: ${{ matrix.paper }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The same paper can take 54 minutes on one machine and more than 120 on the next.
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
