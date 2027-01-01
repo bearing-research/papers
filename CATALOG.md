@@ -24,6 +24,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 
 ### KDD
 
@@ -125,6 +126,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
 - [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
@@ -132,6 +134,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Optimization
 
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 
 ### Pruning
 
@@ -189,6 +192,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### 2015
 
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
 ### 2014
@@ -241,3 +245,4 @@ change a paper's `paper.toml` or its notebook instead.
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 2 hold, 3 hold in part
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), 4 of 8 main claims tested: 3 hold in part, 1 does not hold
