@@ -1,0 +1,9 @@
+title = "On the Convergence of Adam and Beyond"
+authors = ["Sashank J. Reddi", "Satyen Kale", "Sanjiv Kumar"]
+venue = "ICLR"
+year = 2018
+link = "https://arxiv.org/abs/1904.09237"
+topics = ["Optimization", "Neural networks"]
+finding = "Adam does walk to the worst point of the paper's small problem, and so does the Adam people use every day, unless it remembers for long enough. On digits and photos the fix gains little."
+download = "155 MB"
+time = "about 40 minutes"
