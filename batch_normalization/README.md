@@ -32,15 +32,17 @@ Small photos, with eight layers:
 | Steps to the plain network's best | 18,500 | 5,500 |
 | Right after 20,000 steps, sigmoids | 10.0% | 68.5% |
 
-- **At a well-chosen rate it is not faster on digits**, though it ends up better. At a slow one it
-  is nearly twice as fast, and the curves look like the paper's. The paper does not say which rate
-  it used.
+- **With well-chosen rates it is hardly faster on digits**, though it ends up better. At the plain
+  network's best rate both need 2,400 steps, and at its own best rate the normalized one needs
+  1,920. At a tenth of the rate it is nearly twice as fast, and the curves look like the paper's.
+  The paper does not say which rate it used.
 - **It forgives a poor choice** of rate and of first weights. That may be its largest gift.
 - **Higher rates did not make it faster on photos.** At the plain network's best rate it needs 5,500
   steps to catch up with it, and at five times that rate 6,000. The paper has 14 times fewer steps,
   with a far larger network on ImageNet. Here it is three times fewer.
-- **Steady inputs are not why it works.** With noise put back in after the normalization, the inputs
-  wander twice as far as in the plain network, and it is still far faster. Santurkar and others
+- **Steady inputs are not why it works.** With noise put back in after the normalization, and a
+  tenth of the rate, the inputs wander twice as far as in the plain network, and it is still far
+  faster. At the best rate, where it was no faster, it is no slower either. Santurkar and others
   showed this in 2018.
 - **It does not replace dropout here.** With 5,000 digits to learn from, it gets 92.8% right alone
   and 94.0% with dropout. The plain network with dropout gets 93.5%.
