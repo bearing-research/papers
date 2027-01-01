@@ -1,0 +1,9 @@
+title = "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift"
+authors = ["Sergey Ioffe", "Christian Szegedy"]
+venue = "ICML"
+year = 2015
+link = "https://arxiv.org/abs/1502.03167"
+topics = ["Neural networks", "Optimization"]
+finding = "It makes networks forgive a poor choice: at 30 times the best rate it still reads 97% of digits, where a plain one only guesses, and eight layers of sigmoids learn. At a well-chosen rate it is not faster on digits, and three times as fast on small photos. Steady inputs, the reason the paper gives, are not why."
+download = "155 MB"
+time = "about an hour"
