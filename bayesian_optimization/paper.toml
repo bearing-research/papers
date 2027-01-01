@@ -1,0 +1,9 @@
+title = "Practical Bayesian Optimization of Machine Learning Algorithms"
+authors = ["Jasper Snoek", "Hugo Larochelle", "Ryan P. Adams"]
+venue = "NeurIPS"
+year = 2012
+link = "https://arxiv.org/abs/1206.2944"
+topics = ["Optimization"]
+finding = "The method finds good settings in few tries, and sooner still when it minds the clock or tries several at once. Two of its refinements, averaging over the model's own settings and the Matern kernel, gain nothing certain here."
+download = "10 MB"
+time = "about 40 minutes"
