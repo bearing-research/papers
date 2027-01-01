@@ -69,10 +69,10 @@ uv run catalog.py
 
 A new paper goes in `<conference or journal>/<year>/<name>`, and a folder keeps its place once it
 is there, since others link to it. Its `paper.toml` says where and when it was published, its
-topics and what came out. Its `notebook.toml` says when it was rebuilt, with the time of day, and
-the ten latest are in the table above. Use a topic [another paper has](CATALOG.md#by-topic) where one fits. That
-table and every page of the catalog are written from those files. The checks on a pull request
-run the papers it changes, and each paper runs again once a month.
+topics and what came out. Use a topic [another paper has](CATALOG.md#by-topic) where one fits.
+Its `notebook.toml` says when it was rebuilt, with the time of day, which orders the ten newest
+above. That table and every page of the catalog are written from those files. The checks on a
+pull request run the papers it changes, and each paper runs again once a month.
 
 Its notebook ends with a table of the paper's main claims, which says how the paper held up.
 Write that list down before the first result, from the paper's abstract, contributions,
