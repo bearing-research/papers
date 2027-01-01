@@ -16,17 +16,19 @@ and then asks what the paper left open: what happens when the things a model kno
 - **Kernel SHAP** comes near the true shares with far fewer questions than taking random orders.
   After 200 questions it is off by 16 and 4% of all credit on two small trees, and random orders by
   32 and 62%.
-- On the tree with 100 columns that is because it first drops most of them with a lasso, a step that
-  has one sentence in the paper. Without it, it is off by 607% after 200 questions.
+- On the tree with 100 columns that is mostly because it first drops most of them with a lasso, a
+  step that the paper names only in passing. Without it, it is off by 607% after 200 questions. LIME
+  is off by 215%, and with the same lasso by 15%.
 - SHAP gives the credit that people gave in the paper's two stories. LIME and the first DeepLIFT do
   not.
 - To turn an 8 into a 3, SHAP finds the best pixels, but LIME is almost as good: it moves the
   network's mind by 32.1, and SHAP by 32.5. Bringing DeepLIFT nearer to SHAP does not help it here.
-- One way back through a network gives nearly the same picture as Kernel SHAP, 212 times as fast.
+- One way back through a network gives nearly the same picture as Kernel SHAP, more than a
+  thousand times as fast.
 - **When columns go together, the definition and the practice part ways.** The paper defines SHAP by
   what a model expects given what is known, and then computes it as if columns had nothing to do
-  with each other. On real patients the two put the same column first for 24 of 40, and 61% of the
-  credit differs.
+  with each other. On real patients the two put the same column first for 24 of 40, and put 31% of
+  the credit on different columns.
 
 That the two ways of filling in answer different questions has been shown by
 [Janzing and others (2020)](https://arxiv.org/abs/1910.13413),

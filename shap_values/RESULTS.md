@@ -16,17 +16,19 @@ and then asks what the paper left open: what happens when the things a model kno
 - **Kernel SHAP** comes near the true shares with far fewer questions than taking random orders.
   After 200 questions it is off by 16 and 4% of all credit on two small trees, and random orders by
   32 and 62%.
-- On the tree with 100 columns that is because it first drops most of them with a lasso, a step that
-  has one sentence in the paper. Without it, it is off by 607% after 200 questions.
+- On the tree with 100 columns that is mostly because it first drops most of them with a lasso, a
+  step that the paper names only in passing. Without it, it is off by 607% after 200 questions. LIME
+  is off by 215%, and with the same lasso by 15%.
 - SHAP gives the credit that people gave in the paper's two stories. LIME and the first DeepLIFT do
   not.
 - To turn an 8 into a 3, SHAP finds the best pixels, but LIME is almost as good: it moves the
   network's mind by 32.1, and SHAP by 32.5. Bringing DeepLIFT nearer to SHAP does not help it here.
-- One way back through a network gives nearly the same picture as Kernel SHAP, 212 times as fast.
+- One way back through a network gives nearly the same picture as Kernel SHAP, more than a
+  thousand times as fast.
 - **When columns go together, the definition and the practice part ways.** The paper defines SHAP by
   what a model expects given what is known, and then computes it as if columns had nothing to do
-  with each other. On real patients the two put the same column first for 24 of 40, and 61% of the
-  credit differs.
+  with each other. On real patients the two put the same column first for 24 of 40, and put 31% of
+  the credit on different columns.
 
 That the two ways of filling in answer different questions has been shown by
 [Janzing and others (2020)](https://arxiv.org/abs/1910.13413),
@@ -135,10 +137,11 @@ def kernel_shap(game, count, runs, draw, few=False):
     return values
 
 
-def lime(game, count, runs, draw):
+def lime(game, count, runs, draw, few=False):
     """LIME as its authors' code does it for pictures: each feature is known or not by a coin toss,
     sets that point the same way as the full one weigh more, and a ridge keeps the values small.
-    These settings also give the LIME bars of the paper's figure 4."""
+    These settings also give the LIME bars of the paper's figure 4. With `few`, it first picks
+    features by the same lasso as `kernel_shap`."""
     sets = draw.integers(0, 2, (runs, count))
     sets[0] = 1
     away = 1 - np.sqrt(sets.sum(axis=1) / count)
@@ -147,7 +150,17 @@ def lime(game, count, runs, draw):
     middle = np.average(sets, axis=0, weights=weight), np.average(worth, weights=weight)
     left = (sets - middle[0]) * np.sqrt(weight)[:, None]
     right = (worth - middle[1]) * np.sqrt(weight)
-    return np.linalg.solve(left.T @ left + np.eye(count), left.T @ right)
+    picked = np.arange(count)
+    if few:
+        picked = np.flatnonzero(LassoLarsIC("bic", max_iter=30).fit(left, right).coef_)
+    left, values = left[:, picked], np.zeros(count)
+    values[picked] = np.linalg.solve(left.T @ left + np.eye(len(picked)), left.T @ right)
+    return values
+
+
+def all_to_the_largest(given):
+    """How the first DeepLIFT goes back through a maximum of numbers that could have been 0."""
+    return np.where(np.arange(len(given)) == np.argmax(given), np.max(given), 0)
 
 
 def fever_and_cough(sets):
@@ -156,9 +169,12 @@ def fever_and_cough(sets):
     return np.array([0.0, 5.0, 2.0])[both]
 
 
+RIGHT = np.array([5.0, 4.0, 0.0])
+
+
 def most_right(sets):
-    """The second: three men share what the best of them earned, with 5, 4 and 0 right answers."""
-    return (sets * np.array([5.0, 4.0, 0.0])).max(axis=1)
+    """The second: three men share what the best of them earned for his right answers."""
+    return (sets * RIGHT).max(axis=1)
 
 
 draw = np.random.default_rng(0)
@@ -176,7 +192,10 @@ stories = pd.DataFrame(
             ("LIME", lime(game, 3, 5000, draw)),
         )
     ]
-    + [{"story": "three men, 5 dollars", "who says": "first DeepLIFT", "1": 5, "2": 0, "3": 0}]
+    + [
+        {"story": "three men, 5 dollars", "who says": "first DeepLIFT"}
+        | dict(zip("123", all_to_the_largest(RIGHT), strict=True))
+    ]
 )
 stories.round(2)
 ```
@@ -199,7 +218,8 @@ stories.round(2)
 
 Two small trees, as in the paper: one uses all of its 10 columns, one only 3 of 100. They are small
 enough to work out the true values. Then each method gets 200 to 1,000 runs of the model, 50 times
-over for each of 20 rows. The error is what is given to the wrong columns, as a share of all credit.
+over for each of 20 rows. The error is how far off each column is, added up, as a share of all
+credit. LIME gets one more try, with the lasso that Kernel SHAP uses to pick columns.
 
 ## Two trees, and how near each method comes
 
@@ -250,6 +270,7 @@ METHODS = {
     "Kernel SHAP, no lasso": kernel_shap,
     "Shapley sampling": by_sampling,
     "LIME": lime,
+    "LIME, with the lasso": lambda *given: lime(*given, few=True),
 }
 TREES = {"all 10 columns": grow(10, 10), "3 of 100 columns": grow(100, 3)}
 
@@ -291,10 +312,12 @@ near.unstack("runs").round(1).reset_index()
 | all 10 columns | Kernel SHAP, no lasso | 15.4 | 10.8 | 8.7 | 7.5 | 6.7 |
 | all 10 columns | Shapley sampling | 32.5 | 22.5 | 18.6 | 15.8 | 14.3 |
 | all 10 columns | LIME | 32.7 | 29.8 | 28.6 | 27.9 | 27.6 |
+| all 10 columns | LIME, with the lasso | 31.1 | 28.4 | 27.4 | 27 | 26.6 |
 | 3 of 100 columns | Kernel SHAP | 4.3 | 2.5 | 1.9 | 1.7 | 1.4 |
 | 3 of 100 columns | Kernel SHAP, no lasso | 606.5 | 40.8 | 29.7 | 24.6 | 21.2 |
 | 3 of 100 columns | Shapley sampling | 62 | 35.7 | 32.3 | 25.3 | 24.1 |
 | 3 of 100 columns | LIME | 215.3 | 133.4 | 105.3 | 90 | 79.9 |
+| 3 of 100 columns | LIME, with the lasso | 14.6 | 9.7 | 8.1 | 7.2 | 7 |
 
 ## How near, for how many runs
 
@@ -309,6 +332,7 @@ COLORS = {
     "Kernel SHAP, no lasso": "C2",
     "Shapley sampling": "C1",
     "LIME": "C3",
+    "LIME, with the lasso": "C4",
 }
 
 
@@ -331,7 +355,7 @@ draw_near()
 ![cell output](results/1.png)
 
 ```text title="stderr"
-<cell figures>:17: PerformanceWarning: indexing past lexsort depth may impact performance.
+<cell figures>:18: PerformanceWarning: indexing past lexsort depth may impact performance.
   ax.plot(RUNS, near[name, method], "o-", ms=4, color=color, label=method)
 ```
 
@@ -371,8 +395,8 @@ library
 
 | tree | largest difference from ours | library, exact, ms a row | our Kernel SHAP with 1,000 runs, ms a row |
 | --- | --- | --- | --- |
-| all 10 columns | 8.064e-07 | 0.003274 | 11 |
-| 3 of 100 columns | 2.881e-07 | 0.00213 | 1207 |
+| all 10 columns | 8.064e-07 | 0.003095 | 7.657 |
+| 3 of 100 columns | 2.881e-07 | 0.001962 | 463.9 |
 
 ## Turn an 8 into a 3
 
@@ -621,6 +645,7 @@ for name, method in (("Kernel SHAP", kernel_shap), ("LIME", lime)):
     )
     seconds[name] = (perf_counter() - began) / len(eights) / len(networks)
 for name, nearer in (("first DeepLIFT", False), ("new DeepLIFT", True)):
+    jax.block_until_ready(deeplift(networks[0], eights[:1], GOAL, nearer))  # The first compiles it.
     began = perf_counter()
     for _ in range(20):
         jax.block_until_ready(deeplift(networks[0], eights[:1], GOAL, nearer))
@@ -632,10 +657,10 @@ pd.DataFrame([{"method": name, "seconds a picture": s} for name, s in seconds.it
 
 | method | seconds a picture |
 | --- | --- |
-| Kernel SHAP | 2.381 |
-| LIME | 1.819 |
-| first DeepLIFT | 0.0172 |
-| new DeepLIFT | 0.0112 |
+| Kernel SHAP | 7.994 |
+| LIME | 1.804 |
+| first DeepLIFT | 0.0007 |
+| new DeepLIFT | 0.0013 |
 
 ## Turn an 8 into a 3
 
@@ -646,17 +671,23 @@ pd.DataFrame([{"method": name, "seconds a picture": s} for name, s in seconds.it
 FIFTH = 784 // 5
 
 
-def after_masking(credit):
-    """Make black the pixels that speak most for 8 and against 3, a fifth of the picture at most,
-    and see how far the network's leaning moves."""
+def named(credit):
+    """The pixels that speak most for 8 and against 3, a fifth of the picture at most."""
     order = (-credit.reshape(*credit.shape[:2], -1)).argsort(axis=2)
-    rank = order.argsort(axis=2).reshape(credit.shape)
-    left = np.where((rank < FIFTH) & (credit > 0), 0, eights).astype("f4")
+    return (order.argsort(axis=2).reshape(credit.shape) < FIFTH) & (credit > 0)
+
+
+def after_masking(credit):
+    """Make those pixels black, and see how far the network's leaning moves."""
+    left = np.where(named(credit), 0, eights).astype("f4")
     moves = [lean(net, eights) - lean(net, some) for net, some in zip(networks, left, strict=True)]
     return left, np.array(moves)
 
 
+# By chance, as many pixels of each digit as Kernel SHAP names.
 luck = np.random.default_rng(5).random((len(networks), *eights.shape)) * (eights > 0)
+by_luck = (-luck.reshape(*luck.shape[:2], -1)).argsort(axis=2).argsort(axis=2).reshape(luck.shape)
+luck *= by_luck < named(slow["Kernel SHAP"]).sum(axis=(2, 3, 4), keepdims=True)
 slope = np.array(
     [jax.grad(lambda p, net=net: lean(net, p).sum())(jnp.array(eights)) for net in networks]
 )
@@ -678,6 +709,7 @@ pd.DataFrame(
     [
         {
             "method": name,
+            "pixels masked": named(credits[name]).sum(axis=(2, 3, 4)).mean(),
             "log-odds move by": moved[name].mean(),
             **{f"network {n}": by for n, by in moved[name].groupby(number).mean().items()},
             "correlation with Kernel SHAP": alike[name],
@@ -689,14 +721,14 @@ pd.DataFrame(
 
 **Output**
 
-| method | log-odds move by | network 1 | network 2 | network 3 | correlation with Kernel SHAP |
-| --- | --- | --- | --- | --- | --- |
-| first DeepLIFT | 28.24 | 26.3 | 29 | 29.42 | 0.866 |
-| new DeepLIFT | 28.44 | 26.08 | 29.9 | 29.33 | 0.863 |
-| Kernel SHAP | 32.54 | 29.48 | 34.69 | 33.46 | 1 |
-| LIME | 32.1 | 29.41 | 33.59 | 33.31 | 0.989 |
-| slope times pixel | 27.84 | 25.8 | 29.03 | 28.71 | 0.83 |
-| pixels by chance | 17.57 | 17.84 | 17.8 | 17.06 | -0.001 |
+| method | pixels masked | log-odds move by | network 1 | network 2 | network 3 | correlation with Kernel SHAP |
+| --- | --- | --- | --- | --- | --- | --- |
+| first DeepLIFT | 98.52 | 28.24 | 26.3 | 29 | 29.42 | 0.866 |
+| new DeepLIFT | 101.8 | 28.44 | 26.08 | 29.9 | 29.33 | 0.863 |
+| Kernel SHAP | 100.4 | 32.54 | 29.48 | 34.69 | 33.46 | 1 |
+| LIME | 99.18 | 32.1 | 29.41 | 33.59 | 33.31 | 0.989 |
+| slope times pixel | 96.83 | 27.84 | 25.8 | 29.03 | 28.71 | 0.83 |
+| pixels by chance | 100.4 | 12.77 | 12.11 | 12.71 | 13.5 | -0.004 |
 
 ## What each would take away
 
@@ -795,12 +827,12 @@ largest
 
 | inputs | largest difference | Max SHAP, ms | every set, ms |
 | --- | --- | --- | --- |
-| 3 | 2.22e-16 | 0.02552 | 0.01899 |
-| 5 | 0 | 0.02614 | 0.02804 |
-| 8 | 6.939e-18 | 0.05851 | 0.06883 |
-| 10 | 2.776e-17 | 0.05386 | 0.2118 |
-| 12 | 1.11e-16 | 0.06914 | 0.8307 |
-| 15 | 1.388e-17 | 0.07716 | 12.57 |
+| 3 | 2.22e-16 | 0.04781 | 0.03787 |
+| 5 | 0 | 0.04777 | 0.05166 |
+| 8 | 6.939e-18 | 0.09578 | 0.08758 |
+| 10 | 2.776e-17 | 0.07621 | 0.2665 |
+| 12 | 1.11e-16 | 0.09983 | 1.03 |
+| 15 | 1.388e-17 | 0.09438 | 12.14 |
 
 ## When columns go together
 
@@ -856,12 +888,13 @@ def both_ways(row, seed, draws=1000):
 chosen = np.random.default_rng(3).choice(len(known), 40, replace=False)
 both, again = (Parallel(4)(delayed(both_ways)(known[n], s) for n in chosen) for s in (0, 1))
 defined, practised = (np.array([b[k] for b in both]) for k in both[0])
-# How far two runs of the definition are apart, since its draws are made by chance.
+# How far two runs of the definition are apart, since its draws are made by chance. Credit that moves
+# from one column to another is counted once.
 twice = np.array([b["by the definition"] for b in again])
-by_luck = np.abs(defined - twice).sum() / np.abs(defined).sum()
+twice_apart = np.abs(defined - twice).sum() / np.abs(defined).sum() / 2
 same_first = (np.abs(defined).argmax(axis=1) == np.abs(practised).argmax(axis=1)).mean()
-apart = np.abs(defined - practised).sum() / np.abs(practised).sum()
-print(f"By luck of the draws alone, {100 * by_luck:.0f}% of the credit would differ.")
+apart = np.abs(defined - practised).sum() / np.abs(practised).sum() / 2
+print(f"By luck of the draws alone, {100 * twice_apart:.0f}% of the credit would move.")
 pd.DataFrame(
     {
         "column": names,
@@ -887,7 +920,7 @@ pd.DataFrame(
 | s6 | 9.2 | 4.8 |
 
 ```text title="stdout"
-By luck of the draws alone, 5% of the credit would differ.
+By luck of the draws alone, 2% of the credit would move.
 ```
 
 ## A column that the model never looks at
@@ -1051,8 +1084,8 @@ claims
 | LIME's values differ from Shapley's, and more runs do not mend that | off after 200 runs by 33% and 215%, after 1,000 by 28% and 80% | in part |
 | SHAP gives the credit that people give, and LIME and DeepLIFT do not | farthest from the people's most common answer: Kernel SHAP 0.00, LIME 2.08, first DeepLIFT 2.00 | holds |
 | SHAP finds the pixels that turn an 8 into a 3 best, and DeepLIFT does better when it is brought nearer to SHAP | the log-odds move by 32.5 (Kernel SHAP), 28.4 (new DeepLIFT), 32.1 (LIME), 28.2 (first DeepLIFT); ahead by 4.30 (Kernel SHAP over first DeepLIFT, standard error 0.38), 0.44 (Kernel SHAP over LIME, standard error 0.15), 0.20 (new DeepLIFT over first DeepLIFT, standard error 0.33) | in part |
-| Going back through a network once is a fast stand-in for its SHAP values | correlation with Kernel SHAP 0.86, and 212 times as fast | holds |
-| Max SHAP is exact for a maximum, and fast | off by 2e-16 at most; with 15 inputs 0.08 ms, where trying every set takes 13 | holds |
+| Going back through a network once is a fast stand-in for its SHAP values | correlation with Kernel SHAP 0.86, and 6,078 times as fast | holds |
+| Max SHAP is exact for a maximum, and fast | off by 2e-16 at most; with 15 inputs 0.09 ms, where trying every set takes 12 | holds |
 
 ## Did the paper hold up?
 
@@ -1096,7 +1129,7 @@ BEYOND = {
     2: (
         "real data with columns that go together: the definition and what SHAP does in practice put "
         f"the same column first in {100 * same_first:.0f}% of rows; {100 * apart:.0f}% of the "
-        "credit differs",
+        "credit is on other columns",
         word([same_first >= 0.9]),
     ),
 }
@@ -1118,16 +1151,17 @@ main_claims
 | --- | --- | --- | --- | --- | --- |
 | Kernel SHAP comes near the true values with fewer runs of the model than Shapley sampling | abstract; section 5.1; figure 3 | off after 200 runs by 16% and 4% of all credit, sampling by 32% and 62%; after 1,000 by 7% and 1% and 14% and 24% | holds | the authors' newer way for trees gives our exact values to 8e-07, in 3 millionths of a second | holds |
 | LIME's values differ from Shapley's, and more runs do not mend that | section 5.1; figure 3 | off after 200 runs by 33% and 215%, after 1,000 by 28% and 80% | in part |  | not tested |
-| SHAP gives the credit that people give, and LIME and DeepLIFT do not | section 5.2; figure 4 | farthest from the people's most common answer: Kernel SHAP 0.00, LIME 2.08, first DeepLIFT 2.00 | holds | real data with columns that go together: the definition and what SHAP does in practice put the same column first in 60% of rows; 61% of the credit differs | does not hold |
+| SHAP gives the credit that people give, and LIME and DeepLIFT do not | section 5.2; figure 4 | farthest from the people's most common answer: Kernel SHAP 0.00, LIME 2.08, first DeepLIFT 2.00 | holds | real data with columns that go together: the definition and what SHAP does in practice put the same column first in 60% of rows; 31% of the credit is on other columns | does not hold |
 | SHAP finds the pixels that turn an 8 into a 3 best, and DeepLIFT does better when it is brought nearer to SHAP | section 5.3; figure 5 | the log-odds move by 32.5 (Kernel SHAP), 28.4 (new DeepLIFT), 32.1 (LIME), 28.2 (first DeepLIFT); ahead by 4.30 (Kernel SHAP over first DeepLIFT, standard error 0.38), 0.44 (Kernel SHAP over LIME, standard error 0.15), 0.20 (new DeepLIFT over first DeepLIFT, standard error 0.33) | in part |  | not tested |
-| Going back through a network once is a fast stand-in for its SHAP values | section 4.2 | correlation with Kernel SHAP 0.86, and 212 times as fast | holds |  | not tested |
-| Max SHAP is exact for a maximum, and fast | section 4.2 | off by 2e-16 at most; with 15 inputs 0.08 ms, where trying every set takes 13 | holds |  | not tested |
+| Going back through a network once is a fast stand-in for its SHAP values | section 4.2 | correlation with Kernel SHAP 0.86, and 6,078 times as fast | holds |  | not tested |
+| Max SHAP is exact for a maximum, and fast | section 4.2 | off by 2e-16 at most; with 15 inputs 0.09 ms, where trying every set takes 12 | holds |  | not tested |
 
 ## Use it
 
 - **Your own model.** Write a *game*: a function that takes rows of 0s and 1s and says what the
   model answers when only the things with a 1 are known. Give it to `kernel_shap`, with how many
-  things there are and how many runs you can afford. For up to about 15 things use `exactly`.
+  things there are, how many runs you can afford and a random generator. With
+  dozens of things or more, add `few=True`. For up to about 15 things use `exactly`.
 - **For trees, use the authors' library.** [`shap`](https://github.com/shap/shap) has an exact way
   for them that takes millionths of a second.
 - **Say what "not known" means.** Black, the average, another row, or a fitting row are four

@@ -2,7 +2,8 @@
 
 - **Your own model.** Write a *game*: a function that takes rows of 0s and 1s and says what the
   model answers when only the things with a 1 are known. Give it to `kernel_shap`, with how many
-  things there are and how many runs you can afford. For up to about 15 things use `exactly`.
+  things there are, how many runs you can afford and a random generator. With
+  dozens of things or more, add `few=True`. For up to about 15 things use `exactly`.
 - **For trees, use the authors' library.** [`shap`](https://github.com/shap/shap) has an exact way
   for them that takes millionths of a second.
 - **Say what "not known" means.** Black, the average, another row, or a fitting row are four

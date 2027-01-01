@@ -2,17 +2,23 @@
 FIFTH = 784 // 5
 
 
-def after_masking(credit):
-    """Make black the pixels that speak most for 8 and against 3, a fifth of the picture at most,
-    and see how far the network's leaning moves."""
+def named(credit):
+    """The pixels that speak most for 8 and against 3, a fifth of the picture at most."""
     order = (-credit.reshape(*credit.shape[:2], -1)).argsort(axis=2)
-    rank = order.argsort(axis=2).reshape(credit.shape)
-    left = np.where((rank < FIFTH) & (credit > 0), 0, eights).astype("f4")
+    return (order.argsort(axis=2).reshape(credit.shape) < FIFTH) & (credit > 0)
+
+
+def after_masking(credit):
+    """Make those pixels black, and see how far the network's leaning moves."""
+    left = np.where(named(credit), 0, eights).astype("f4")
     moves = [lean(net, eights) - lean(net, some) for net, some in zip(networks, left, strict=True)]
     return left, np.array(moves)
 
 
+# By chance, as many pixels of each digit as Kernel SHAP names.
 luck = np.random.default_rng(5).random((len(networks), *eights.shape)) * (eights > 0)
+by_luck = (-luck.reshape(*luck.shape[:2], -1)).argsort(axis=2).argsort(axis=2).reshape(luck.shape)
+luck *= by_luck < named(slow["Kernel SHAP"]).sum(axis=(2, 3, 4), keepdims=True)
 slope = np.array(
     [jax.grad(lambda p, net=net: lean(net, p).sum())(jnp.array(eights)) for net in networks]
 )
@@ -34,6 +40,7 @@ pd.DataFrame(
     [
         {
             "method": name,
+            "pixels masked": named(credits[name]).sum(axis=(2, 3, 4)).mean(),
             "log-odds move by": moved[name].mean(),
             **{f"network {n}": by for n, by in moved[name].groupby(number).mean().items()},
             "correlation with Kernel SHAP": alike[name],

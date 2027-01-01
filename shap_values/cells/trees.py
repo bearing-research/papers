@@ -42,6 +42,7 @@ METHODS = {
     "Kernel SHAP, no lasso": kernel_shap,
     "Shapley sampling": by_sampling,
     "LIME": lime,
+    "LIME, with the lasso": lambda *given: lime(*given, few=True),
 }
 TREES = {"all 10 columns": grow(10, 10), "3 of 100 columns": grow(100, 3)}
 

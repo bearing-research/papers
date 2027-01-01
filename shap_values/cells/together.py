@@ -37,12 +37,13 @@ def both_ways(row, seed, draws=1000):
 chosen = np.random.default_rng(3).choice(len(known), 40, replace=False)
 both, again = (Parallel(4)(delayed(both_ways)(known[n], s) for n in chosen) for s in (0, 1))
 defined, practised = (np.array([b[k] for b in both]) for k in both[0])
-# How far two runs of the definition are apart, since its draws are made by chance.
+# How far two runs of the definition are apart, since its draws are made by chance. Credit that moves
+# from one column to another is counted once.
 twice = np.array([b["by the definition"] for b in again])
-by_luck = np.abs(defined - twice).sum() / np.abs(defined).sum()
+twice_apart = np.abs(defined - twice).sum() / np.abs(defined).sum() / 2
 same_first = (np.abs(defined).argmax(axis=1) == np.abs(practised).argmax(axis=1)).mean()
-apart = np.abs(defined - practised).sum() / np.abs(practised).sum()
-print(f"By luck of the draws alone, {100 * by_luck:.0f}% of the credit would differ.")
+apart = np.abs(defined - practised).sum() / np.abs(practised).sum() / 2
+print(f"By luck of the draws alone, {100 * twice_apart:.0f}% of the credit would move.")
 pd.DataFrame(
     {
         "column": names,

@@ -6,6 +6,7 @@ COLORS = {
     "Kernel SHAP, no lasso": "C2",
     "Shapley sampling": "C1",
     "LIME": "C3",
+    "LIME, with the lasso": "C4",
 }
 
 

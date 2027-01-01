@@ -19,7 +19,7 @@ BEYOND = {
     2: (
         "real data with columns that go together: the definition and what SHAP does in practice put "
         f"the same column first in {100 * same_first:.0f}% of rows; {100 * apart:.0f}% of the "
-        "credit differs",
+        "credit is on other columns",
         word([same_first >= 0.9]),
     ),
 }

@@ -74,10 +74,11 @@ def kernel_shap(game, count, runs, draw, few=False):
     return values
 
 
-def lime(game, count, runs, draw):
+def lime(game, count, runs, draw, few=False):
     """LIME as its authors' code does it for pictures: each feature is known or not by a coin toss,
     sets that point the same way as the full one weigh more, and a ridge keeps the values small.
-    These settings also give the LIME bars of the paper's figure 4."""
+    These settings also give the LIME bars of the paper's figure 4. With `few`, it first picks
+    features by the same lasso as `kernel_shap`."""
     sets = draw.integers(0, 2, (runs, count))
     sets[0] = 1
     away = 1 - np.sqrt(sets.sum(axis=1) / count)
@@ -86,7 +87,17 @@ def lime(game, count, runs, draw):
     middle = np.average(sets, axis=0, weights=weight), np.average(worth, weights=weight)
     left = (sets - middle[0]) * np.sqrt(weight)[:, None]
     right = (worth - middle[1]) * np.sqrt(weight)
-    return np.linalg.solve(left.T @ left + np.eye(count), left.T @ right)
+    picked = np.arange(count)
+    if few:
+        picked = np.flatnonzero(LassoLarsIC("bic", max_iter=30).fit(left, right).coef_)
+    left, values = left[:, picked], np.zeros(count)
+    values[picked] = np.linalg.solve(left.T @ left + np.eye(len(picked)), left.T @ right)
+    return values
+
+
+def all_to_the_largest(given):
+    """How the first DeepLIFT goes back through a maximum of numbers that could have been 0."""
+    return np.where(np.arange(len(given)) == np.argmax(given), np.max(given), 0)
 
 
 def fever_and_cough(sets):
@@ -95,9 +106,12 @@ def fever_and_cough(sets):
     return np.array([0.0, 5.0, 2.0])[both]
 
 
+RIGHT = np.array([5.0, 4.0, 0.0])
+
+
 def most_right(sets):
-    """The second: three men share what the best of them earned, with 5, 4 and 0 right answers."""
-    return (sets * np.array([5.0, 4.0, 0.0])).max(axis=1)
+    """The second: three men share what the best of them earned for his right answers."""
+    return (sets * RIGHT).max(axis=1)
 
 
 draw = np.random.default_rng(0)
@@ -115,6 +129,9 @@ stories = pd.DataFrame(
             ("LIME", lime(game, 3, 5000, draw)),
         )
     ]
-    + [{"story": "three men, 5 dollars", "who says": "first DeepLIFT", "1": 5, "2": 0, "3": 0}]
+    + [
+        {"story": "three men, 5 dollars", "who says": "first DeepLIFT"}
+        | dict(zip("123", all_to_the_largest(RIGHT), strict=True))
+    ]
 )
 stories.round(2)

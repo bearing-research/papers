@@ -32,6 +32,7 @@ for name, method in (("Kernel SHAP", kernel_shap), ("LIME", lime)):
     )
     seconds[name] = (perf_counter() - began) / len(eights) / len(networks)
 for name, nearer in (("first DeepLIFT", False), ("new DeepLIFT", True)):
+    jax.block_until_ready(deeplift(networks[0], eights[:1], GOAL, nearer))  # The first compiles it.
     began = perf_counter()
     for _ in range(20):
         jax.block_until_ready(deeplift(networks[0], eights[:1], GOAL, nearer))
