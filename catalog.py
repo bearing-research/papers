@@ -26,6 +26,8 @@ KINDS = {
 }
 # How a paper held up, best first; SCORING.md says when each is given.
 WORDS = ["Held up", "Mostly held up", "Mixed", "Did not hold up", "Too early to say"]
+# On every page but the README and CATALOG.md, which tells them from pages written by hand.
+BY = "Written by `catalog.py`."
 # How many papers the README has; the rest are on the catalog's pages.
 NEWEST = 10
 
@@ -140,7 +142,7 @@ def shelf(name: str, papers: list[Paper], up: str) -> str:
     lines = [
         f"# {name}",
         "",
-        f"{count(papers)}, rebuilt. Written by `catalog.py`. [The whole catalog]({up}CATALOG.md)",
+        f"{count(papers)}, rebuilt. {BY} [The whole catalog]({up}CATALOG.md)",
     ]
     for year in sorted({p.year for p in papers}, reverse=True):
         lines += ["", f"## {year}", ""]
@@ -186,7 +188,13 @@ def catalog(papers: list[Paper]) -> dict[str, str]:
 
 
 def main() -> None:
-    papers = [read(notebook.parent) for notebook in ROOT.glob("*/*/*/notebook.toml")]
+    # At any depth, so that read() refuses one in the wrong place.
+    notebooks = (path.relative_to(ROOT) for path in ROOT.rglob("notebook.toml"))
+    papers = [
+        read(ROOT / path.parent)
+        for path in notebooks
+        if not any(part.startswith(".") for part in path.parts)
+    ]
     papers.sort(key=lambda p: (-p.year, p.title))
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -196,10 +204,12 @@ def main() -> None:
     newest = sorted(papers, key=lambda p: p.rebuilt, reverse=True)[:NEWEST]
     pages = catalog(papers) | {"README.md": before + start + table(newest) + end + after}
 
-    written = {p.relative_to(ROOT).as_posix() for p in ROOT.glob("catalog/*/*.md")}
-    # Of a conference whose last paper went, only the README.md is left.
-    written |= {p.relative_to(ROOT).as_posix() for p in ROOT.glob("*/README.md")}
-    gone = written - pages.keys()
+    # The pages of a topic or a conference that no paper has any more.
+    gone = {
+        path.relative_to(ROOT).as_posix()
+        for path in [*ROOT.glob("catalog/*/*.md"), *ROOT.glob("*/README.md")]
+        if BY in path.read_text(encoding="utf-8")
+    } - pages.keys()
     stale = [
         path
         for path, text in pages.items()

@@ -1,8 +1,9 @@
 name: Papers
 
-# A pull request runs the papers it changes, from their public data, or all of them if it changes
-# how they are run. Each paper also runs once a month, since an address the data comes from can
-# stop working: a 28th of them every day, as one run can have 256 jobs at most.
+# A pull request runs the papers it changes, from their public data, or all of them (256 at
+# most, drawn by chance) if it changes how they are run. Each paper also runs once a month,
+# since an address the data comes from can stop working: a 28th of them every day, as one run
+# can have 256 jobs at most.
 
 on:
   push:
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -60,6 +61,10 @@ jobs:
             if ! grep -qxE 'record\.py|\.github/workflows/papers\.yml' <<< "$changed"; then
               papers=$(comm -12 <(sort <<< "$papers") <(cut -d/ -f1-3 <<< "$changed" | sort -u))
             fi
+          fi
+          found=$(wc -l <<< "$papers")
+          if [ "$found" -gt 256 ]; then
+            echo "::warning::This runs 256 of $found papers, drawn by chance."
           fi
           papers=$(shuf -n 256 <<< "$papers")
           echo "papers=$(jq -cnR '[inputs | select(. != "")]' <<< "$papers")" | tee -a "$GITHUB_OUTPUT"
