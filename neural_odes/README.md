@@ -6,8 +6,7 @@ move at each moment, and let a solver work out where they end up. The solver and
 through it in JAX, and the paper's three uses: reading digits, bending clouds of points, and
 foretelling spirals.
 
-The first run downloads 12 MB. The rest takes about two and a half hours on four
-cores.
+The first run downloads 12 MB. The rest takes about an hour and a half on four cores.
 
 ![The shapes, as each way makes them](results/2.png)
 
