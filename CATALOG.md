@@ -13,6 +13,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### ICLR
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
+- [On the Convergence of Adam and Beyond](adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018
 - [Semi-Supervised Classification with Graph Convolutional Networks](graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
@@ -119,6 +120,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Neural networks
 
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019
+- [On the Convergence of Adam and Beyond](adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
@@ -133,6 +135,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Optimization
 
+- [On the Convergence of Adam and Beyond](adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
 - [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 
@@ -170,6 +173,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### 2018
 
+- [On the Convergence of Adam and Beyond](adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018
 - [The Case for Learned Index Structures](learned_index/), Tim Kraska, Alex Beutel, Ed H. Chi, Jeffrey Dean and Neoklis Polyzotis, SIGMOD 2018
 
 ### 2017
@@ -239,6 +243,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Mixed
 
 - [Distributed Representations of Words and Phrases and their Compositionality](word2vec/), 8 of 8 main claims tested: 1 holds, 6 hold in part, 1 does not hold
+- [On the Convergence of Adam and Beyond](adam_convergence/), 7 of 8 main claims tested: 4 hold, 2 hold in part, 1 does not hold
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), 7 of 8 main claims tested: 3 hold, 4 hold in part
 - [Generative Adversarial Nets](generative_adversarial_nets/), 7 of 8 main claims tested: 1 holds, 3 hold in part, 3 do not hold
 - [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 3 hold, 4 hold in part
