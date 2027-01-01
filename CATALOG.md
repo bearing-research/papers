@@ -262,9 +262,9 @@ change a paper's `paper.toml` or its notebook instead.
 - [On the Convergence of Adam and Beyond](adam_convergence/), 7 of 8 main claims tested: 4 hold, 2 hold in part, 1 does not hold
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), 7 of 8 main claims tested: 3 hold, 4 hold in part
 - [Generative Adversarial Nets](generative_adversarial_nets/), 7 of 8 main claims tested: 1 holds, 3 hold in part, 3 do not hold
+- [Practical Bayesian Optimization of Machine Learning Algorithms](bayesian_optimization/), 7 of 8 main claims tested: 3 hold, 1 holds in part, 3 do not hold
 - [Random Features for Large-Scale Kernel Machines](random_features/), 7 of 7 main claims tested: 3 hold, 4 hold in part
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 2 hold, 3 hold in part
-- [Practical Bayesian Optimization of Machine Learning Algorithms](bayesian_optimization/), 5 of 8 main claims tested: 2 hold, 1 holds in part, 2 do not hold
 - [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), 4 of 8 main claims tested: 3 hold in part, 1 does not hold

@@ -59,7 +59,6 @@ def search(way, play, tries, seed, sides, places=None):
     and gives its result and the seconds it took. With `places`, only those may be tried. Gives
     all results and seconds in the order of the tries."""
     draw = np.random.default_rng(seed)
-    first = draw.random((20 if way.other == "tree" else 2, sides))
     x, y, seconds = np.empty((0, sides)), np.empty(0), np.empty(0)
     settings = first_settings(sides)
 
@@ -72,17 +71,24 @@ def search(way, play, tries, seed, sides, places=None):
             away[(places == old).all(axis=1)] = np.inf
         return places[away.argmin()]
 
+    def by_chance():
+        """Anywhere, or with `places` any that was not tried, each as likely as the others."""
+        if places is None:
+            return draw.random(sides)
+        tried = (places[:, None] == x[None]).all(axis=2).any(axis=1)
+        return draw.choice(places[~tried])
+
     def add(batch):
         nonlocal x, y, seconds
         for one in batch:
             result, took = play(one)
             x, y, seconds = np.vstack([x, one]), np.append(y, result), np.append(seconds, took)
 
-    for one in first[:tries]:
-        add([snap(one)])
+    for _ in range(min(20 if way.other == "tree" else 2, tries)):
+        add([by_chance()])
     while len(y) < tries:
         if way.other == "by chance":
-            add([snap(draw.random(sides))])
+            add([by_chance()])
             continue
         if way.other == "tree":
             add([snap(tree_try(x, y, draw))])
