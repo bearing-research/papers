@@ -1,0 +1,9 @@
+title = "Prototypical Networks for Few-shot Learning"
+authors = ["Jake Snell", "Kevin Swersky", "Richard Zemel"]
+venue = "NeurIPS"
+year = 2017
+link = "https://arxiv.org/abs/1703.05175"
+topics = ["Neural networks", "Learning from few examples"]
+finding = "Naming a new character by the nearest average works: 94.8% right among twenty after one drawing of each, where the paper has 96.0%. Much of its lead over matching networks goes once their cosine is multiplied by ten, but not all."
+download = "16 MB"
+time = "about an hour"
