@@ -1,0 +1,9 @@
+title = "A Unified Approach to Interpreting Model Predictions"
+authors = ["Scott M. Lundberg", "Su-In Lee"]
+venue = "NeurIPS"
+year = 2017
+link = "https://arxiv.org/abs/1705.07874"
+topics = ["Explanations"]
+finding = "SHAP shares out a prediction as people do, and gets near the true shares with far fewer questions than its rival. On digits LIME is almost as good. But SHAP is computed as if columns had nothing to do with each other, and on one real table that puts 31% of the credit on other columns than the paper's own definition does."
+download = "12 MB"
+time = "about ten minutes"

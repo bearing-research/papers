@@ -24,6 +24,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 
 ### KDD
 
@@ -32,6 +33,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### NeurIPS
 
 - [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022
+- [A Unified Approach to Interpreting Model Predictions](shap_values/), Scott M. Lundberg and Su-In Lee, NeurIPS 2017
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017
 - [Equality of Opportunity in Supervised Learning](equal_opportunity/), Moritz Hardt, Eric Price and Nathan Srebro, NeurIPS 2016
 - [Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings](word_embeddings/), Tolga Bolukbasi, Kai-Wei Chang, James Zou, Venkatesh Saligrama and Adam Kalai, NeurIPS 2016
@@ -79,6 +81,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### Explanations
 
+- [A Unified Approach to Interpreting Model Predictions](shap_values/), Scott M. Lundberg and Su-In Lee, NeurIPS 2017
 - [Understanding Black-box Predictions via Influence Functions](influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), Marco Tulio Ribeiro, Sameer Singh and Carlos Guestrin, KDD 2016
 
@@ -123,6 +126,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017
 - [Understanding Deep Learning Requires Rethinking Generalization](random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), Diederik P. Kingma and Max Welling, ICLR 2014
 - [Generative Adversarial Nets](generative_adversarial_nets/), Ian Goodfellow and 7 others, NeurIPS 2014
@@ -130,6 +134,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Optimization
 
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 
 ### Pruning
 
@@ -169,6 +174,7 @@ change a paper's `paper.toml` or its notebook instead.
 
 ### 2017
 
+- [A Unified Approach to Interpreting Model Predictions](shap_values/), Scott M. Lundberg and Su-In Lee, NeurIPS 2017
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017
 - [On Calibration of Modern Neural Networks](network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017
 - [Overcoming Catastrophic Forgetting in Neural Networks](catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017
@@ -186,6 +192,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### 2015
 
 - [Adam: A Method for Stochastic Optimization](adam/), Diederik P. Kingma and Jimmy Ba, ICLR 2015
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), Sergey Ioffe and Christian Szegedy, ICML 2015
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), Ian Goodfellow, Jonathon Shlens and Christian Szegedy, ICLR 2015
 
 ### 2014
@@ -222,6 +229,7 @@ change a paper's `paper.toml` or its notebook instead.
 ### Mostly held up
 
 - [Explaining and Harnessing Adversarial Examples](adversarial_examples/), 10 of 12 main claims tested: 8 hold, 2 hold in part
+- [A Unified Approach to Interpreting Model Predictions](shap_values/), 6 of 6 main claims tested: 4 hold, 2 hold in part
 - ["Why Should I Trust You?": Explaining the Predictions of Any Classifier](lime/), 6 of 8 main claims tested: 3 hold, 3 hold in part
 - [Auto-Encoding Variational Bayes](variational_autoencoder/), 6 of 7 main claims tested: 5 hold, 1 holds in part
 - [Isolation Forest](isolation_forest/), 6 of 6 main claims tested: 4 hold, 2 hold in part
@@ -237,3 +245,4 @@ change a paper's `paper.toml` or its notebook instead.
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](maml/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [Adam: A Method for Stochastic Optimization](adam/), 6 of 8 main claims tested: 3 hold, 2 hold in part, 1 does not hold
 - [The Case for Learned Index Structures](learned_index/), 5 of 6 main claims tested: 2 hold, 3 hold in part
+- [Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift](batch_normalization/), 4 of 8 main claims tested: 3 hold in part, 1 does not hold
