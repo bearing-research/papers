@@ -1,10 +1,31 @@
 # Hamiltonian Neural Networks, rebuilt
 
+Sam Greydanus, Misko Dzamba and Jason Yosinski, NeurIPS 2019
+([paper](https://arxiv.org/abs/1906.01563)).
+
+A network that learns how a pendulum moves will, if left to foretell for long, let it swing higher
+and higher or die away. Nothing told it that energy is kept. *Hamiltonian Neural Networks* has a
+short remedy: learn one number for each state, the energy, and read every movement off that number.
+
+This notebook writes both kinds of network in JAX and lets them foretell a spring, a pendulum, two
+bodies in orbit, and a pendulum seen in pictures only.
+
+**What came out**
+
+- **It keeps the energy, by far.** Over a long run its error is 75 to 4,450 times smaller than that
+  of a network that learns the movements directly. From pictures alone it is 28 times smaller.
+- **The right energy is not the right place.** After twenty units of time both networks are equally
+  far from where the spring and the pendulum really are. They keep the wrong pace.
+- **Much of the drift comes from noise.** Learning from clean runs of a spring, the plain network
+  keeps the energy just as well.
+- **With friction it is the wrong tool.** It cannot lose energy.
+- **Running backwards is nothing special.** The plain network can do it as well.
+
 ## Two ways to learn how things move
 
 A system is a set of places $q$ and momenta $p$. To foretell it, one has to know how fast each of
-them changes. A network can give those slopes **directly**. Or it can give one number, $H(q, p)$, and
-the slopes follow from it, by Hamilton's equations:
+them changes. A network can give those slopes **directly**. Or it can give one number, $H(q, p)$,
+and the slopes follow from it, by Hamilton's equations:
 
 $$\frac{dq}{dt} = \frac{\partial H}{\partial p}, \qquad \frac{dp}{dt} = -\frac{\partial H}{\partial q}.$$
 
@@ -246,7 +267,8 @@ loss_table.groupby(["system", "network"], sort=False).mean().drop(columns="start
 The networks saw 3 units of time. Now they have to foretell 20, each step from the one before.
 
 The states they learned from are noisy, and that makes every learned slope a little too small. So,
-as the authors do, all the learned runs go on for 9% longer, and the moments are matched up.
+as the authors do, all the learned runs go on for 9% longer, and the moments are matched up. Since
+that may be too much or too little, the last column gives each network the best of five paces.
 
 ## Follow them for a long time
 
@@ -288,16 +310,19 @@ def run_all(kind, nets, state, *settings):
         return np.asarray(go(exact))
 
 
+PACES = (1.0, 1.03, 1.06, STRETCH, 1.12)
 paths, run_rows = {}, []
 for system, energy in ENERGY.items():
     begin = some_starts(np.random.default_rng(100), system, RUNS)
     truth = follow(TRUE_SLOPES[system], begin, SPAN, 4000, 201)
     paths[system, "true"] = truth
     for kind in KINDS:
-        path = run_all(kind, nets[system, kind], begin, SPAN * STRETCH, 4000, 201)
-        paths[system, kind] = path
+        at_pace = {
+            pace: run_all(kind, nets[system, kind], begin, SPAN * pace, 4000, 201) for pace in PACES
+        }
+        paths[system, kind] = path = at_pace[STRETCH]
         astray = (energy(path[..., 0], path[..., 1]) - energy(truth[..., 0], truth[..., 1])) ** 2
-        places = ((path - truth) ** 2).mean(-1)
+        missed = {pace: ((p - truth)[:, :, -1] ** 2).mean((1, 2)) for pace, p in at_pace.items()}
         for start in range(STARTS):
             run_rows.append(
                 {
@@ -305,7 +330,8 @@ for system, energy in ENERGY.items():
                     "network": kind,
                     "start": start,
                     "energy off by": astray[start].mean(),
-                    "place off by, at the end": places[start, :, -1].mean(),
+                    "place off by, at the end": missed[STRETCH][start],
+                    "the same at its best pace": min(m[start] for m in missed.values()),
                 }
             )
 run_table = pd.DataFrame(run_rows)
@@ -314,14 +340,14 @@ run_table.groupby(["system", "network"], sort=False).mean().drop(columns="start"
 
 **Output**
 
-| system | network | energy off by | place off by, at the end |
-| --- | --- | --- | --- |
-| spring | direct | 0.03927 | 0.3906 |
-| spring | Hamiltonian | 0.0001403 | 0.3934 |
-| spring | acceleration | 0.01035 | 0.3154 |
-| pendulum | direct | 0.09194 | 4.528 |
-| pendulum | Hamiltonian | 0.001227 | 5.583 |
-| pendulum | acceleration | 0.03188 | 5.354 |
+| system | network | energy off by | place off by, at the end | the same at its best pace |
+| --- | --- | --- | --- | --- |
+| spring | direct | 0.03927 | 0.3906 | 0.06563 |
+| spring | Hamiltonian | 0.0001403 | 0.3934 | 0.1529 |
+| spring | acceleration | 0.01035 | 0.3154 | 0.0318 |
+| pendulum | direct | 0.09194 | 4.528 | 1.533 |
+| pendulum | Hamiltonian | 0.001227 | 5.583 | 0.6468 |
+| pendulum | acceleration | 0.03188 | 5.354 | 0.9684 |
 
 ## Round and round
 
@@ -342,16 +368,16 @@ def draw_runs():
     for (system, energy), (left, right) in zip(ENERGY.items(), axes.reshape(2, 2), strict=True):
         truth = paths[system, "true"]
         which = energy(truth[:, 0, 0], truth[:, 0, 1]).argmax()
-        for name in ("direct", "Hamiltonian", "true"):
+        for name in ("true", "direct", "Hamiltonian"):
             path = truth if name == "true" else paths[system, name][0]
-            left.plot(path[which, :, 0], path[which, :, 1], color=COLORS[name], label=name)
+            left.plot(path[which, :, 0], path[which, :, 1], color=COLORS[name], lw=0.8)
         left.set(title=f"The {system}", xlabel="place", ylabel="momentum")
         for name in ("direct", "Hamiltonian"):
             path = paths[system, name]
             astray = energy(path[..., 0], path[..., 1]) - energy(truth[..., 0], truth[..., 1])
             right.plot(moments, np.sqrt((astray**2).mean((0, 1))), color=COLORS[name], label=name)
         right.set(title="Energy, off by", xlabel="time")
-    axes[0].legend(loc="upper right")
+    axes[1].legend(loc="upper left")
     return fig
 
 
@@ -449,13 +475,13 @@ body_table.groupby("network", sort=False).mean().drop(columns="start").reset_ind
 def draw_bodies():
     plt.style.use("strata")
     fig, axes = plt.subplots(1, 4, figsize=(14, 3.6), layout="constrained")
-    which, until = 0, 101
+    which = 0
     for axis, name in zip(axes, ("true", "direct", "Hamiltonian"), strict=False):
         path = body_paths[name] if name == "true" else body_paths[name][0]
         for body in (0, 1):
-            axis.plot(path[which, :until, body], path[which, :until, 2 + body], color=f"C{body}")
+            axis.plot(path[which, :, body], path[which, :, 2 + body], color=f"C{body}")
         axis.set(
-            title=f"{name}, 10 units of time", aspect="equal", xlim=(-2.5, 2.5), ylim=(-2.5, 2.5)
+            title=f"{name}, 25 units of time", aspect="equal", xlim=(-2.5, 2.5), ylim=(-2.5, 2.5)
         )
     moments = np.linspace(0, 25, 251)
     for name in ("direct", "Hamiltonian"):
@@ -644,9 +670,11 @@ def draw_films():
         state = truth if name == "true" else film_paths[name, 0][which]
         left.plot(np.degrees(state[:, 0]), color=COLORS[name], label=name)
         right.plot(energy_in_film(state), color=COLORS[name])
-    left.set(title="Angle, foretold from the first pair of pictures", xlabel="picture")
+    left.set(
+        title="Angle, foretold from the first pair of pictures", xlabel="picture", ylim=(-60, 45)
+    )
     right.set(title="Energy", xlabel="picture", ylim=0)
-    left.legend(loc="upper right")
+    left.legend(loc="lower center", ncols=3)
     return fig
 
 
@@ -862,11 +890,17 @@ claims = pd.DataFrame(
         ),
         (
             "The direct network drifts away from the truth, the Hamiltonian one slowly or not at all",
-            "place and momentum off at time 20: "
-            + "; ".join(
-                f"{s} {followed.loc[(s, 'Hamiltonian'), 'place off by, at the end']:.2f} and "
-                f"{followed.loc[(s, 'direct'), 'place off by, at the end']:.2f}"
-                for s in SYSTEMS
+            "; ".join(
+                f"{words}: "
+                + ", ".join(
+                    f"{s} {followed.loc[(s, 'Hamiltonian'), column]:.2f} and "
+                    f"{followed.loc[(s, 'direct'), column]:.2f}"
+                    for s in SYSTEMS
+                )
+                for words, column in (
+                    ("place and momentum off at time 20", "place off by, at the end"),
+                    ("each at its best pace", "the same at its best pace"),
+                )
             ),
             word(share <= 0.5 for share in place_shares),
         ),
@@ -925,7 +959,7 @@ claims
 | --- | --- | --- |
 | It learns as well as a network that gives the slopes directly, and as fast | spring: test loss 0.0375 and 0.0379; pendulum: test loss 0.0344 and 0.0342; halfway too they are level | holds |
 | Over a long run it keeps the energy far better | spring: off by 0.00014 and 0.039; pendulum: off by 0.00123 and 0.092 | holds |
-| The direct network drifts away from the truth, the Hamiltonian one slowly or not at all | place and momentum off at time 20: spring 0.39 and 0.39; pendulum 5.58 and 4.53 | does not hold |
+| The direct network drifts away from the truth, the Hamiltonian one slowly or not at all | place and momentum off at time 20: spring 0.39 and 0.39, pendulum 5.58 and 4.53; each at its best pace: spring 0.15 and 0.07, pendulum 0.65 and 1.53 | does not hold |
 | What it learns to keep is the energy, up to a constant | spring: together 0.9983, rises by 0.95 to 0.98; pendulum: together 0.9992, rises by 0.99 to 1.01; two bodies: together 0.9896, rises by 0.97 to 0.99 | in part |
 | With two bodies its losses are ten times lower, its energy error thousands of times | test loss 4.1 times lower, energy error 4,450 times | in part |
 | On a real pendulum it fits less well and keeps the energy better | its data could not be had | not tested |
@@ -939,8 +973,8 @@ not quite like the paper:
 
 - **Averages.** Each network learns from five starts, or from three for two bodies and for pictures,
   each on data of its own. The paper shows one start.
-- **The pictures are drawn by the notebook**, and not by OpenAI's Gym: a light rod on black, of 28 by
-  28 points, that swings as Gym's pendulum does.
+- **The pictures are drawn by the notebook**, and not by OpenAI's Gym: a light rod on black, of 28
+  by 28 points, that swings as Gym's pendulum does.
 - **The real pendulum is missing.** Its data come from the web pages of *Science*, which this
   notebook could not reach.
 - **Fixed steps.** The runs are worked out with small even steps in double precision, not with steps
@@ -1015,7 +1049,7 @@ main_claims
 | --- | --- | --- | --- | --- | --- |
 | It learns as well as a network that gives the slopes directly, and as fast | section 3.2; table 1 | spring: test loss 0.0375 and 0.0379; pendulum: test loss 0.0344 and 0.0342; halfway too they are level | holds |  | not tested |
 | Over a long run it keeps the energy far better | abstract; section 3.2; table 1 | spring: off by 0.00014 and 0.039; pendulum: off by 0.00123 and 0.092 | holds | next to a network told only that places move with the momentum: its energy error is 74 times as large (spring), 26 times as large (pendulum), 3,728 times as large (two bodies) | holds |
-| The direct network drifts away from the truth, the Hamiltonian one slowly or not at all | section 3.2; figure 2 | place and momentum off at time 20: spring 0.39 and 0.39; pendulum 5.58 and 4.53 | does not hold | with no noise on what it learns from: spring 0.02 and 0.007; pendulum 0.3 and 0.4 | does not hold |
+| The direct network drifts away from the truth, the Hamiltonian one slowly or not at all | section 3.2; figure 2 | place and momentum off at time 20: spring 0.39 and 0.39, pendulum 5.58 and 4.53; each at its best pace: spring 0.15 and 0.07, pendulum 0.65 and 1.53 | does not hold | with no noise on what it learns from: spring 0.02 and 0.007; pendulum 0.3 and 0.4 | does not hold |
 | What it learns to keep is the energy, up to a constant | section 3.2; figure 2 | spring: together 0.9983, rises by 0.95 to 0.98; pendulum: together 0.9992, rises by 0.99 to 1.01; two bodies: together 0.9896, rises by 0.97 to 0.99 | in part | with friction, is its energy still no worse than the direct network's? off by 9.00 and 0.011 | does not hold |
 | With two bodies its losses are ten times lower, its energy error thousands of times | section 4.2; table 1 | test loss 4.1 times lower, energy error 4,450 times | in part |  | not tested |
 | On a real pendulum it fits less well and keeps the energy better | section 3.2; table 1 | its data could not be had | not tested |  | not tested |
@@ -1029,8 +1063,8 @@ main_claims
 - **Do not use it where there is friction.** It cannot lose energy, and ends far worse than a plain
   network. Later networks add a part for what is lost, for one
   [dissipative Hamiltonian networks](https://arxiv.org/abs/2201.10085).
-- **The right energy is not the right moment.** Here it kept a pendulum swinging as high as it should,
-  and still was out of step after twenty units of time, like the others.
+- **The right energy is not the right moment.** Here it kept a pendulum swinging as high as it
+  should, and still was out of step after twenty units of time, like the others.
 - **Try telling less first.** Others found that most of the gain can come from telling the network
   that places move with the momentum ([Gruver and others, 2022](https://arxiv.org/abs/2202.04836)).
   On these systems that helped, but less.
