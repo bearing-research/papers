@@ -1,0 +1,14 @@
+[project]
+name = "hamiltonian-networks"
+version = "0.1.0"
+description = "Hamiltonian Neural Networks (Greydanus, Dzamba and Yosinski, NeurIPS 2019), rebuilt in JAX and checked against the paper"
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow>=18.0.0",
+    "orjson>=3.10.0",
+    "cloudpickle>=3.0.0",
+    "numpy>=2.0.0",
+    "pandas>=2.0.0",
+    "jax>=0.7.0",
+    "matplotlib>=3.9.0",
+]

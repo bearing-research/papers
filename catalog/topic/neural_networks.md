@@ -1,9 +1,10 @@
 # Neural networks
 
-15 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+16 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
 
 ## 2019
 
+- [Hamiltonian Neural Networks](../../neurips/2019/hamiltonian_networks/), Sam Greydanus, Misko Dzamba and Jason Yosinski, NeurIPS 2019. Mixed.
 - [The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks](../../iclr/2019/lottery_ticket/), Jonathan Frankle and Michael Carbin, ICLR 2019. Held up.
 
 ## 2018

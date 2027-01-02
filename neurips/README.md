@@ -1,10 +1,14 @@
 # NeurIPS
 
-11 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
+12 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
 
 ## 2022
 
 - [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](../neurips/2022/webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022. Held up.
+
+## 2019
+
+- [Hamiltonian Neural Networks](../neurips/2019/hamiltonian_networks/), Sam Greydanus, Misko Dzamba and Jason Yosinski, NeurIPS 2019. Mixed.
 
 ## 2018
 

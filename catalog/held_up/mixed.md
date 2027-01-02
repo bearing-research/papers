@@ -1,6 +1,10 @@
 # Mixed
 
-11 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+12 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+
+## 2019
+
+- [Hamiltonian Neural Networks](../../neurips/2019/hamiltonian_networks/), Sam Greydanus, Misko Dzamba and Jason Yosinski, NeurIPS 2019. Mixed.
 
 ## 2018
 
