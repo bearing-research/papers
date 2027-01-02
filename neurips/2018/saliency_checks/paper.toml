@@ -1,0 +1,9 @@
+title = "Sanity Checks for Saliency Maps"
+authors = ["Julius Adebayo", "Justin Gilmer", "Michael Muelly", "Ian Goodfellow", "Moritz Hardt", "Been Kim"]
+venue = "NeurIPS"
+year = 2018
+link = "https://arxiv.org/abs/1810.03292"
+topics = ["Explanations", "Neural networks"]
+finding = "Guided backpropagation draws the same map after the last 25 of 95 layers are wiped, as the paper says. It still finds what matters to the network as well as the slope does, and so does a plain edge filter."
+download = "150 MB"
+time = "about 15 minutes"
