@@ -1,19 +1,20 @@
 name: Papers
 
-# Runs every paper from its public data, on each change to main and once a month, since an
-# address the data comes from can stop working. A pull request runs the papers it changes, or
-# all of them if it changes how they are run.
+# A pull request runs the papers it changes, from their public data, or all of them (256 at
+# most, drawn by chance) if it changes how they are run. Each paper also runs once a month,
+# since an address the data comes from can stop working: a 28th of them every day, as one run
+# can have 256 jobs at most.
 
 on:
   push:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '0 6 1 * *'
+    - cron: '0 6 1-28 * *'
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -32,6 +33,8 @@ jobs:
         run: uv run catalog.py --check
 
   choose:
+    # A change to main ran on its pull request.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -44,14 +47,26 @@ jobs:
       - name: List the papers to run
         id: list
         run: |
-          papers=$(ls */notebook.toml | cut -d/ -f1)
+          papers=$(ls */*/*/notebook.toml | cut -d/ -f1-3)
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            # A paper's day comes from its name, so that a new paper does not move the others.
+            papers=$(while read -r paper; do
+              day=$(( $(cksum <<< "$paper" | cut -d' ' -f1) % 28 + 1 ))
+              if [ "$day" -eq "$(date -u +%-d)" ]; then echo "$paper"; fi
+            done <<< "$papers")
+          fi
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             # The commit checked out merges the pull request into its base, the first parent.
             changed=$(git diff --name-only HEAD^1 HEAD)
             if ! grep -qxE 'record\.py|\.github/workflows/papers\.yml' <<< "$changed"; then
-              papers=$(comm -12 <(sort <<< "$papers") <(cut -d/ -f1 <<< "$changed" | sort -u))
+              papers=$(comm -12 <(sort <<< "$papers") <(cut -d/ -f1-3 <<< "$changed" | sort -u))
             fi
           fi
+          found=$(wc -l <<< "$papers")
+          if [ "$found" -gt 256 ]; then
+            echo "::warning::This runs 256 of $found papers, drawn by chance."
+          fi
+          papers=$(shuf -n 256 <<< "$papers")
           echo "papers=$(jq -cnR '[inputs | select(. != "")]' <<< "$papers")" | tee -a "$GITHUB_OUTPUT"
 
   run:

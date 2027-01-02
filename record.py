@@ -6,7 +6,7 @@
 # ///
 """Run a paper's notebook and write what it gave to its RESULTS.md, so it reads on GitHub.
 
-uv run record.py equal_opportunity
+uv run record.py neurips/2016/equal_opportunity
 """
 
 import base64

@@ -1,18 +1,19 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""Write the catalog from each paper's paper.toml: the README's table and CATALOG.md.
+"""Write the catalog from each paper's paper.toml: the newest papers in the README, CATALOG.md,
+a README.md for each conference or journal, and a page for each topic, year and word in catalog/.
 
 uv run catalog.py            # after adding a paper or changing its paper.toml or results
-uv run catalog.py --check    # fail if either is out of date
+uv run catalog.py --check    # fail if a page is out of date
 """
 
 import re
 import sys
 import tomllib
 from collections import Counter
-from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -25,6 +26,10 @@ KINDS = {
 }
 # How a paper held up, best first; SCORING.md says when each is given.
 WORDS = ["Held up", "Mostly held up", "Mixed", "Did not hold up", "Too early to say"]
+# On every page but the README and CATALOG.md, which tells them from pages written by hand.
+BY = "Written by `catalog.py`."
+# How many papers the README has; the rest are on the catalog's pages.
+NEWEST = 10
 
 
 def counts(tests: Counter[str]) -> str:
@@ -71,6 +76,7 @@ def main_claims(rows: list[str]) -> MainClaims:
 @dataclass(frozen=True)
 class Paper:
     folder: str
+    rebuilt: datetime
     title: str
     authors: list[str]
     venue: str
@@ -89,19 +95,26 @@ class Paper:
         return " and ".join(filter(None, [", ".join(self.authors[:-1]), self.authors[-1]]))
 
 
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
 def read(folder: Path) -> Paper:
     about = tomllib.loads((folder / "paper.toml").read_text(encoding="utf-8"))
+    notebook = tomllib.loads((folder / "notebook.toml").read_text(encoding="utf-8"))
+    path = folder.relative_to(ROOT).as_posix()
+    if path != (right := f"{slug(about['venue'])}/{about['year']}/{folder.name}"):
+        sys.exit(f"{path} belongs in {right}, as its paper.toml says")
     results = (folder / "RESULTS.md").read_text(encoding="utf-8")
     main = MAIN_CLAIMS.search(results)
     if main is None:
-        sys.exit(f"{folder.name}/RESULTS.md has no table that starts: | main claim | where |")
+        sys.exit(f"{path}/RESULTS.md has no table that starts: | main claim | where |")
     claims = main_claims(main[1].splitlines())
-    return Paper(folder=folder.name, main=claims, **about)
+    return Paper(folder=path, rebuilt=notebook["created_at"], main=claims, **about)
 
 
-def grouped(papers: list[Paper], keys: Callable[[Paper], list[str]]) -> dict[str, list[Paper]]:
-    names = {name for paper in papers for name in keys(paper)}
-    return {name: [p for p in papers if name in keys(p)] for name in sorted(names)}
+def count(papers: list[Paper]) -> str:
+    return f"{len(papers):,} paper{'s' if len(papers) > 1 else ''}"
 
 
 def held_up(p: Paper) -> str:
@@ -109,7 +122,7 @@ def held_up(p: Paper) -> str:
     return f"**[{p.main.word}](SCORING.md).** {p.main.tested}.{beyond}"
 
 
-def readme_table(papers: list[Paper]) -> str:
+def table(papers: list[Paper]) -> str:
     rows = [
         f"| [{p.title}]({p.folder}/) <br> {p.byline}, {p.venue} {p.year} "
         f"| {p.finding} <br> {held_up(p)} [Results]({p.folder}/RESULTS.md) "
@@ -120,68 +133,97 @@ def readme_table(papers: list[Paper]) -> str:
     return head + "\n".join(rows)
 
 
-def catalog_page(papers: list[Paper]) -> str:
+def line(p: Paper, up: str) -> str:
+    return f"- [{p.title}]({up}{p.folder}/), {p.byline}, {p.venue} {p.year}. {p.main.word}."
+
+
+def shelf(name: str, papers: list[Paper], up: str) -> str:
+    """A page of one conference, topic, year or word: its papers by year, newest first."""
     lines = [
-        "# Catalog",
+        f"# {name}",
         "",
-        "The rebuilt papers by [conference or journal](#by-conference-or-journal), [topic](#by-topic),",
-        "[year](#by-year) and [how they held up](#by-how-they-held-up). Written by `catalog.py`;",
-        "change a paper's `paper.toml` or its notebook instead.",
+        f"{count(papers)}, rebuilt. {BY} [The whole catalog]({up}CATALOG.md)",
     ]
-    for heading, groups in facets(papers):
-        lines += ["", f"## By {heading.lower()}"]
-        for name, members in groups.items():
-            lines += ["", f"### {name}", ""]
-            for p in members:
-                lines.append(f"- [{p.title}]({p.folder}/), {p.byline}, {p.venue} {p.year}")
-    lines += [
-        "",
-        "## By how they held up",
-        "",
-        "[SCORING.md](SCORING.md) says what each word means.",
-    ]
-    # Papers come newest first, and a stable sort keeps that among equals.
-    most_tested = sorted(papers, key=lambda p: -p.main.own.total())
-    for word in WORDS:
-        if members := [p for p in most_tested if p.main.word == word]:
-            lines += ["", f"### {word}", ""]
-            lines += [f"- [{p.title}]({p.folder}/), {p.main.tested}" for p in members]
+    for year in sorted({p.year for p in papers}, reverse=True):
+        lines += ["", f"## {year}", ""]
+        lines += [line(p, up) for p in papers if p.year == year]
     return "\n".join(lines) + "\n"
 
 
-def facets(papers: list[Paper]) -> list[tuple[str, dict[str, list[Paper]]]]:
-    years = grouped(papers, lambda p: [str(p.year)])
-    return [
-        ("Conference or journal", grouped(papers, lambda p: [p.venue])),
-        ("Topic", grouped(papers, lambda p: p.topics)),
-        ("Year", dict(reversed(years.items()))),
-    ]
+def catalog(papers: list[Paper]) -> dict[str, str]:
+    """Every page but the README, by its path."""
+    words = [w for w in WORDS if any(p.main.word == w for p in papers)]
+    years = sorted({p.year for p in papers}, reverse=True)
+    facets = {
+        "conference or journal": {
+            v: (f"{slug(v)}/README.md", [p for p in papers if p.venue == v])
+            for v in sorted({p.venue for p in papers})
+        },
+        "topic": {
+            t: (f"catalog/topic/{slug(t)}.md", [p for p in papers if t in p.topics])
+            for t in sorted({t for p in papers for t in p.topics})
+        },
+        "year": {
+            str(y): (f"catalog/year/{y}.md", [p for p in papers if p.year == y]) for y in years
+        },
+        "how they held up": {
+            w: (f"catalog/held_up/{slug(w)}.md", [p for p in papers if p.main.word == w])
+            for w in words
+        },
+    }
+    pages: dict[str, str] = {}
+    index = ["# Catalog", "", f"{count(papers)}, rebuilt. Written by `catalog.py`;"]
+    index += ["change a paper's `paper.toml` or its notebook instead."]
+    for facet, shelves in facets.items():
+        index += ["", f"## By {facet}", ""]
+        if facet == "how they held up":
+            index += ["[SCORING.md](SCORING.md) says what each word means.", ""]
+        for name, (path, members) in shelves.items():
+            if path in pages:
+                sys.exit(f"{path} is the page of two names: {name} is one of them")
+            pages[path] = shelf(name, members, "../" * path.count("/"))
+            link = path.removesuffix("README.md")
+            index.append(f"- [{name}]({link}), {count(members)}")
+    return pages | {"CATALOG.md": "\n".join(index) + "\n"}
 
 
 def main() -> None:
-    papers = [read(notebook.parent) for notebook in ROOT.glob("*/notebook.toml")]
+    # At any depth, so that read() refuses one in the wrong place.
+    notebooks = (path.relative_to(ROOT) for path in ROOT.rglob("notebook.toml"))
+    papers = [
+        read(ROOT / path.parent)
+        for path in notebooks
+        if not any(part.startswith(".") for part in path.parts)
+    ]
     papers.sort(key=lambda p: (-p.year, p.title))
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     start, end = "<!-- papers: written by catalog.py -->\n\n", "\n\n<!-- end of papers -->"
     before, rest = readme.split(start)
     after = rest.split(end)[1]
-    pages = {
-        ROOT / "README.md": before + start + readme_table(papers) + end + after,
-        ROOT / "CATALOG.md": catalog_page(papers),
-    }
+    newest = sorted(papers, key=lambda p: p.rebuilt, reverse=True)[:NEWEST]
+    pages = catalog(papers) | {"README.md": before + start + table(newest) + end + after}
 
-    stale = [
+    # The pages of a topic or a conference that no paper has any more.
+    gone = {
         path.relative_to(ROOT).as_posix()
+        for path in [*ROOT.glob("catalog/*/*.md"), *ROOT.glob("*/README.md")]
+        if BY in path.read_text(encoding="utf-8")
+    } - pages.keys()
+    stale = [
+        path
         for path, text in pages.items()
-        if not path.exists() or path.read_text(encoding="utf-8") != text
+        if not (ROOT / path).exists() or (ROOT / path).read_text(encoding="utf-8") != text
     ]
     if sys.argv[1:] == ["--check"]:
-        if stale:
-            sys.exit(f"Out of date: {', '.join(stale)}. Run: uv run catalog.py")
+        if stale or gone:
+            sys.exit(f"Out of date: {', '.join([*stale, *gone])}. Run: uv run catalog.py")
         return
-    for path, text in pages.items():
-        path.write_text(text, encoding="utf-8")
+    for path in gone:
+        (ROOT / path).unlink()
+    for path in stale:
+        (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / path).write_text(pages[path], encoding="utf-8")
 
 
 if __name__ == "__main__":
