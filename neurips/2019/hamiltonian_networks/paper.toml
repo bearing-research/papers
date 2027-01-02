@@ -1,0 +1,9 @@
+title = "Hamiltonian Neural Networks"
+authors = ["Sam Greydanus", "Misko Dzamba", "Jason Yosinski"]
+venue = "NeurIPS"
+year = 2019
+link = "https://arxiv.org/abs/1906.01563"
+topics = ["Neural networks"]
+finding = "It keeps the energy of a system far better over a long run, and still ends as far from the true state as a plain network, at the wrong pace. With clean data from a spring the plain network keeps the energy just as well."
+download = "none"
+time = "about 20 minutes"
