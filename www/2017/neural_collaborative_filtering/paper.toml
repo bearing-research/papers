@@ -1,0 +1,9 @@
+title = "Neural Collaborative Filtering"
+authors = ["Xiangnan He", "Lizi Liao", "Hanwang Zhang", "Liqiang Nie", "Xia Hu", "Tat-Seng Chua"]
+venue = "WWW"
+year = 2017
+link = "https://arxiv.org/abs/1708.05031"
+topics = ["Recommendations", "Neural networks"]
+finding = "The joined network is ahead of the earlier methods the paper set it against, though by less than in the paper. A plain product of factors with as many numbers per person, its settings chosen on held-back films, beats it at every size, as Rendle and others showed in 2020."
+download = "24 MB"
+time = "about an hour"

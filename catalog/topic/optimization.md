@@ -1,10 +1,14 @@
 # Optimization
 
-4 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+5 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
 
 ## 2018
 
 - [On the Convergence of Adam and Beyond](../../iclr/2018/adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018. Mixed.
+
+## 2017
+
+- [Communication-Efficient Learning of Deep Networks from Decentralized Data](../../aistats/2017/federated_averaging/), H. Brendan McMahan, Eider Moore, Daniel Ramage, Seth Hampson and Blaise Agüera y Arcas, AISTATS 2017. Held up.
 
 ## 2015
 

@@ -1,6 +1,6 @@
 # Held up
 
-7 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+8 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
 
 ## 2022
 
@@ -12,6 +12,7 @@
 
 ## 2017
 
+- [Communication-Efficient Learning of Deep Networks from Decentralized Data](../../aistats/2017/federated_averaging/), H. Brendan McMahan, Eider Moore, Daniel Ramage, Seth Hampson and Blaise Agüera y Arcas, AISTATS 2017. Held up.
 - [Overcoming Catastrophic Forgetting in Neural Networks](../../pnas/2017/catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017. Held up.
 - [Understanding Black-box Predictions via Influence Functions](../../icml/2017/influence_functions/), Pang Wei Koh and Percy Liang, ICML 2017. Held up.
 - [Understanding Deep Learning Requires Rethinking Generalization](../../iclr/2017/random_labels/), Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht and Oriol Vinyals, ICLR 2017. Held up.

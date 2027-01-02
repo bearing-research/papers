@@ -1,6 +1,10 @@
 # Neural networks
 
-17 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+19 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+
+## 2020
+
+- [Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains](../../neurips/2020/fourier_features/), Matthew Tancik and 8 others, NeurIPS 2020. Mixed.
 
 ## 2019
 
@@ -16,6 +20,7 @@
 ## 2017
 
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](../../icml/2017/maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017. Mixed.
+- [Neural Collaborative Filtering](../../www/2017/neural_collaborative_filtering/), Xiangnan He and 5 others, WWW 2017. Mostly held up.
 - [On Calibration of Modern Neural Networks](../../icml/2017/network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017. Mostly held up.
 - [Overcoming Catastrophic Forgetting in Neural Networks](../../pnas/2017/catastrophic_forgetting/), James Kirkpatrick and 13 others, PNAS 2017. Held up.
 - [Prototypical Networks for Few-shot Learning](../../neurips/2017/prototypical_networks/), Jake Snell, Kevin Swersky and Richard Zemel, NeurIPS 2017. Mostly held up.

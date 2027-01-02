@@ -1,10 +1,14 @@
 # NeurIPS
 
-13 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
+15 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
 
 ## 2022
 
 - [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](../neurips/2022/webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022. Held up.
+
+## 2020
+
+- [Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains](../neurips/2020/fourier_features/), Matthew Tancik and 8 others, NeurIPS 2020. Mixed.
 
 ## 2019
 
@@ -18,6 +22,7 @@
 ## 2017
 
 - [A Unified Approach to Interpreting Model Predictions](../neurips/2017/shap_values/), Scott M. Lundberg and Su-In Lee, NeurIPS 2017. Mostly held up.
+- [Poincaré Embeddings for Learning Hierarchical Representations](../neurips/2017/poincare_embeddings/), Maximilian Nickel and Douwe Kiela, NeurIPS 2017. Mixed.
 - [Prototypical Networks for Few-shot Learning](../neurips/2017/prototypical_networks/), Jake Snell, Kevin Swersky and Richard Zemel, NeurIPS 2017. Mostly held up.
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](../neurips/2017/deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017. Mixed.
 
