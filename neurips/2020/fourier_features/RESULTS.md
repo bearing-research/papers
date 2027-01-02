@@ -108,6 +108,8 @@ If only the slowest is there, the network is nearly a plain one.
 # notebook. A network is shown 32 points of it and asked for the 224 between them. It learns by
 # plain steps, all 32 points at once. The authors take 50,000 steps of 0.00001; with steps so small
 # only the two multiplied matter, so this takes 5,000 of 0.0001.
+import jax
+import numpy as np
 import pandas as pd
 
 KNOWN, TIMES = 32, 8
