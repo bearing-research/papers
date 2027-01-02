@@ -1,6 +1,6 @@
 # Catalog
 
-26 papers, rebuilt. Written by `catalog.py`;
+27 papers, rebuilt. Written by `catalog.py`;
 change a paper's `paper.toml` or its notebook instead.
 
 ## By conference or journal
@@ -9,7 +9,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [ICLR](iclr/), 7 papers
 - [ICML](icml/), 4 papers
 - [KDD](kdd/), 1 paper
-- [NeurIPS](neurips/), 11 papers
+- [NeurIPS](neurips/), 12 papers
 - [PNAS](pnas/), 1 paper
 - [SIGMOD](sigmod/), 1 paper
 
@@ -30,7 +30,7 @@ change a paper's `paper.toml` or its notebook instead.
 - [Kernel methods](catalog/topic/kernel_methods.md), 1 paper
 - [Language](catalog/topic/language.md), 2 papers
 - [Learning from few examples](catalog/topic/learning_from_few_examples.md), 2 papers
-- [Neural networks](catalog/topic/neural_networks.md), 15 papers
+- [Neural networks](catalog/topic/neural_networks.md), 16 papers
 - [Optimization](catalog/topic/optimization.md), 4 papers
 - [Pruning](catalog/topic/pruning.md), 1 paper
 - [Scaling up](catalog/topic/scaling_up.md), 1 paper
@@ -41,7 +41,7 @@ change a paper's `paper.toml` or its notebook instead.
 ## By year
 
 - [2022](catalog/year/2022.md), 1 paper
-- [2019](catalog/year/2019.md), 1 paper
+- [2019](catalog/year/2019.md), 2 papers
 - [2018](catalog/year/2018.md), 3 papers
 - [2017](catalog/year/2017.md), 9 papers
 - [2016](catalog/year/2016.md), 3 papers
@@ -58,4 +58,4 @@ change a paper's `paper.toml` or its notebook instead.
 
 - [Held up](catalog/held_up/held_up.md), 7 papers
 - [Mostly held up](catalog/held_up/mostly_held_up.md), 8 papers
-- [Mixed](catalog/held_up/mixed.md), 11 papers
+- [Mixed](catalog/held_up/mixed.md), 12 papers
