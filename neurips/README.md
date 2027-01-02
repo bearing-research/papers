@@ -1,10 +1,14 @@
 # NeurIPS
 
-13 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
+14 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
 
 ## 2022
 
 - [WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents](../neurips/2022/webshop/), Shunyu Yao, Howard Chen, John Yang and Karthik Narasimhan, NeurIPS 2022. Held up.
+
+## 2020
+
+- [Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains](../neurips/2020/fourier_features/), Matthew Tancik and 8 others, NeurIPS 2020. Mixed.
 
 ## 2019
 
