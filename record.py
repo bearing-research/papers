@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
-#     "strata-notebook @ git+https://github.com/bearing-research/strata@ead244e428581046d90433215f9f067bccebd188",
+#     "strata-notebook @ git+https://github.com/bearing-research/strata@3dd7018b62ff964ee38a3ef58e1176dfd2a6ba42",
 # ]
 # ///
 """Run a paper's notebook and write what it gave to its RESULTS.md, so it reads on GitHub.
