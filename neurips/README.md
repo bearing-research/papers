@@ -1,6 +1,6 @@
 # NeurIPS
 
-14 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
+15 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../CATALOG.md)
 
 ## 2022
 
@@ -22,6 +22,7 @@
 ## 2017
 
 - [A Unified Approach to Interpreting Model Predictions](../neurips/2017/shap_values/), Scott M. Lundberg and Su-In Lee, NeurIPS 2017. Mostly held up.
+- [Poincaré Embeddings for Learning Hierarchical Representations](../neurips/2017/poincare_embeddings/), Maximilian Nickel and Douwe Kiela, NeurIPS 2017. Mixed.
 - [Prototypical Networks for Few-shot Learning](../neurips/2017/prototypical_networks/), Jake Snell, Kevin Swersky and Richard Zemel, NeurIPS 2017. Mostly held up.
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](../neurips/2017/deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017. Mixed.
 

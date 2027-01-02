@@ -1,6 +1,6 @@
 # Mixed
 
-14 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+15 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
 
 ## 2020
 
@@ -20,6 +20,7 @@
 ## 2017
 
 - [Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks](../../icml/2017/maml/), Chelsea Finn, Pieter Abbeel and Sergey Levine, ICML 2017. Mixed.
+- [Poincaré Embeddings for Learning Hierarchical Representations](../../neurips/2017/poincare_embeddings/), Maximilian Nickel and Douwe Kiela, NeurIPS 2017. Mixed.
 - [Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles](../../neurips/2017/deep_ensembles/), Balaji Lakshminarayanan, Alexander Pritzel and Charles Blundell, NeurIPS 2017. Mixed.
 
 ## 2015

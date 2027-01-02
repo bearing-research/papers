@@ -1,6 +1,10 @@
 # Word embeddings
 
-2 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+3 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+
+## 2017
+
+- [Poincaré Embeddings for Learning Hierarchical Representations](../../neurips/2017/poincare_embeddings/), Maximilian Nickel and Douwe Kiela, NeurIPS 2017. Mixed.
 
 ## 2016
 
