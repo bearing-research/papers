@@ -67,10 +67,10 @@ def ranks(values):
 
 def alike(one, other, signed):
     """Rank correlation of two maps, one number a point: the colors added up, with their signs or
-    without."""
+    without. Nothing if one of them is blank, which GradCAM's can be."""
     one, other = (
         np.asarray(m if signed else np.abs(m), float).sum(-1).ravel() for m in (one, other)
     )
     if one.std() == 0 or other.std() == 0:
-        return 0.0
+        return np.nan
     return float(np.corrcoef(ranks(one), ranks(other))[0, 1])

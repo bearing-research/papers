@@ -31,7 +31,12 @@ BEYOND = {
         "then it should find what matters less well than the slope does. Share left to the answer "
         f"after painting over a tenth of the photo: guided {covered[GUIDED[0]]:.2f}, slope "
         f"{covered['slope']:.2f}, chance {covered['chance']:.2f}",
-        word([covered[GUIDED[0]] > covered["slope"]]),
+        word([covered[GUIDED[0]] >= covered["slope"] + 0.02]),
+    ),
+    6: (
+        "is it marked differently, which is what the paper reasons? the map varies more around an edge "
+        f"than around a flat place in {edge_means['an edge is marked less evenly']:.0%} of pairs",
+        word([edge_means["an edge is marked less evenly"] >= 0.8]),
     ),
 }
 main_claims = pd.DataFrame(

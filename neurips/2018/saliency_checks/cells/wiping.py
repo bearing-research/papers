@@ -68,5 +68,8 @@ for stage in STAGES:
             if number == SHOWN:
                 shown_maps[stage, how] = np.abs(marks).sum(-1)
 wiped_runs = pd.DataFrame(rows)
+print(
+    f"{wiped_runs['without'].isna().sum()} of {len(wiped_runs)} maps could not be compared, being blank"
+)
 wiped_means = wiped_runs.groupby(["wiped", "map"], sort=False)[["with signs", "without"]].mean()
 wiped_means.unstack("wiped")

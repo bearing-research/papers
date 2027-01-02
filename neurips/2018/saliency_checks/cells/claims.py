@@ -71,7 +71,9 @@ claims = pd.DataFrame(
                 f"{of(s, EVERY, how, 'with signs'):.2f}"
                 for how in TIMES_PICTURE
                 for s in SETS
-            ),
+            )
+            + "; not counted, photos, last layer and three blocks wiped: "
+            + listed(TIMES_PICTURE, lambda how: big.loc[(UPPER, how), "without"]),
             word(
                 mark
                 for how in TIMES_PICTURE
@@ -121,10 +123,9 @@ claims = pd.DataFrame(
         ),
         (
             "A single convolution with nothing learned already finds edges",
-            "pairs of an edge and a flat place, photos: the edge is marked more in "
-            f"{edge_means['an edge is marked more']:.0%}, and less evenly in "
-            f"{edge_means['an edge is marked less evenly']:.0%}",
-            word(edge_means[what] >= 0.8 for what in edge_means.index),
+            "an edge is marked more than a flat place in "
+            f"{edge_means['an edge is marked more']:.0%} of pairs, photos",
+            word([edge_means["an edge is marked more"] >= 0.8]),
         ),
         (
             "The maps most like an edge detector's are the ones that fail",

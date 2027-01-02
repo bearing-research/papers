@@ -56,9 +56,12 @@ for name, parts in small_data.items():
                     "pictures": name,
                     "case": case,
                     "map": how,
-                    "with signs": np.mean([alike(a, b, True) for a, b in pairs]),
-                    "without": np.mean([alike(a, b, False) for a, b in pairs]),
+                    "with signs": np.nanmean([alike(a, b, True) for a, b in pairs]),
+                    "blank": np.mean([not (a.any() and b.any()) for a, b in pairs]),
+                    "without": np.nanmean([alike(a, b, False) for a, b in pairs]),
                 }
             )
 small_runs = pd.DataFrame(rows)
-small_runs.set_index(["pictures", "map", "case"]).unstack("case")
+blank_small = small_runs.groupby("map")["blank"].max()
+print(f"at most {blank_small.max():.0%} of the maps of one kind are blank ({blank_small.idxmax()})")
+small_runs.drop(columns="blank").set_index(["pictures", "map", "case"]).unstack("case")

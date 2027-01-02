@@ -118,7 +118,8 @@ def taught_small(name, labels, seed, most=100):
     none = jax.tree.map(jnp.zeros_like, net)
     memory, x = (none, none, 0.0), jnp.asarray(small_data[name]["x"])
     for turn in range(most):
-        net, memory, knows = one_pass(net, memory, x, labels, jax.random.key(turn))
+        order = jax.random.key(1000 * seed + turn)
+        net, memory, knows = one_pass(net, memory, x, labels, order)
         if knows > 0.97:
             break
     return net, turn + 1
@@ -126,9 +127,10 @@ def taught_small(name, labels, seed, most=100):
 
 rows, small_nets = [], {}
 for name, parts in small_data.items():
-    for labels in ("true", "dealt out by chance"):
+    # Each from a start of its own, so that no likeness is left over from a shared one.
+    for seed, labels in enumerate(("true", "dealt out by chance")):
         told = parts["y"] if labels == "true" else np.random.default_rng(0).permutation(parts["y"])
-        net, passes = taught_small(name, jnp.asarray(told), 0)
+        net, passes = taught_small(name, jnp.asarray(told), seed)
         small_nets[name, labels] = net
         rows.append(
             {
