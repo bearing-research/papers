@@ -1,0 +1,9 @@
+title = "Communication-Efficient Learning of Deep Networks from Decentralized Data"
+authors = ["H. Brendan McMahan", "Eider Moore", "Daniel Ramage", "Seth Hampson", "Blaise Agüera y Arcas"]
+venue = "AISTATS"
+year = 2017
+link = "https://arxiv.org/abs/1602.05629"
+topics = ["Scaling up", "Optimization"]
+finding = "Letting the clients learn for longer between two rounds takes 29 times fewer rounds when each has all kinds of digits, where the paper has 43, and 4 times fewer when each has two kinds, as in the paper. A server that keeps going a little in the direction of the rounds before closes most of the gap in the second case."
+download = "11 MB"
+time = "about an hour"
