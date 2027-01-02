@@ -1,6 +1,6 @@
 # Neural networks
 
-16 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+17 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
 
 ## 2019
 
@@ -11,6 +11,7 @@
 
 - [Neural Ordinary Differential Equations](../../neurips/2018/neural_odes/), Ricky T. Q. Chen, Yulia Rubanova, Jesse Bettencourt and David Duvenaud, NeurIPS 2018. Mixed.
 - [On the Convergence of Adam and Beyond](../../iclr/2018/adam_convergence/), Sashank J. Reddi, Satyen Kale and Sanjiv Kumar, ICLR 2018. Mixed.
+- [Sanity Checks for Saliency Maps](../../neurips/2018/saliency_checks/), Julius Adebayo and 5 others, NeurIPS 2018. Mixed.
 
 ## 2017
 

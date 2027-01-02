@@ -1,6 +1,10 @@
 # Explanations
 
-3 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+4 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+
+## 2018
+
+- [Sanity Checks for Saliency Maps](../../neurips/2018/saliency_checks/), Julius Adebayo and 5 others, NeurIPS 2018. Mixed.
 
 ## 2017
 
