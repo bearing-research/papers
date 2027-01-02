@@ -1,0 +1,9 @@
+title = "Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains"
+authors = ["Matthew Tancik", "Pratul P. Srinivasan", "Ben Mildenhall", "Sara Fridovich-Keil", "Nithin Raghavan", "Utkarsh Singhal", "Ravi Ramamoorthi", "Jonathan T. Barron", "Ren Ng"]
+venue = "NeurIPS"
+year = 2020
+link = "https://arxiv.org/abs/2006.10739"
+topics = ["Neural networks", "Kernel methods"]
+finding = "Waves in place of plain places turn a blur into a picture, as the paper says, and the theory foretells the learning closely. For filling in the missing points of a picture, a picture program's usual enlarging does about as well."
+download = "11 MB"
+time = "about 45 minutes"
