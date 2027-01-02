@@ -1,0 +1,9 @@
+title = "Poincaré Embeddings for Learning Hierarchical Representations"
+authors = ["Maximilian Nickel", "Douwe Kiela"]
+venue = "NeurIPS"
+year = 2017
+link = "https://arxiv.org/abs/1705.08039"
+topics = ["Word embeddings", "Graphs"]
+finding = "In 5 and 10 dimensions the ball holds the tree of nouns far better than flat space, as the paper says. With more room flat space comes close, once it is not kept in a ball of its own, and with one fixed step added it wins on a small tree."
+download = "11 MB"
+time = "about an hour"
