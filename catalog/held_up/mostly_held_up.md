@@ -1,10 +1,11 @@
 # Mostly held up
 
-8 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
+9 papers, rebuilt. Written by `catalog.py`. [The whole catalog](../../CATALOG.md)
 
 ## 2017
 
 - [A Unified Approach to Interpreting Model Predictions](../../neurips/2017/shap_values/), Scott M. Lundberg and Su-In Lee, NeurIPS 2017. Mostly held up.
+- [Neural Collaborative Filtering](../../www/2017/neural_collaborative_filtering/), Xiangnan He and 5 others, WWW 2017. Mostly held up.
 - [On Calibration of Modern Neural Networks](../../icml/2017/network_calibration/), Chuan Guo, Geoff Pleiss, Yu Sun and Kilian Weinberger, ICML 2017. Mostly held up.
 - [Prototypical Networks for Few-shot Learning](../../neurips/2017/prototypical_networks/), Jake Snell, Kevin Swersky and Richard Zemel, NeurIPS 2017. Mostly held up.
 - [Semi-Supervised Classification with Graph Convolutional Networks](../../iclr/2017/graph_convolution/), Thomas Kipf and Max Welling, ICLR 2017. Mostly held up.
